@@ -1,0 +1,2572 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Asistente Fit IA | Entrenador y Nutrición</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    html, body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overscroll-behavior-y: none;
+    }
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #8b5cf6;
+    }
+    .fit-card {
+      background-color: #18181b;
+      border: 1px solid #27272a;
+    }
+    .fit-card-accent {
+      background: linear-gradient(145deg, #18181b 0%, #141418 100%);
+      border: 1px solid rgba(139, 92, 246, 0.25);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .typing-dot {
+      animation: typingPulse 1.3s infinite ease-in-out both;
+    }
+    .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+    .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+    @keyframes typingPulse {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body class="bg-[#09090b] text-zinc-100 flex justify-center">
+
+  <!-- CONTENEDOR PRINCIPAL MÓVIL -->
+  <div id="app-shell" class="w-full max-w-md h-[100dvh] bg-[#09090b] flex flex-col relative overflow-hidden sm:border-x sm:border-zinc-800 shadow-2xl">
+
+    <!-- ENCABEZADO SUPERIOR -->
+    <header class="px-4 py-3 bg-[#09090b]/95 backdrop-blur-md border-b border-zinc-800/90 flex items-center justify-between shrink-0 z-20">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#8b5cf6] to-[#10b981] flex items-center justify-center shrink-0 shadow-md">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 6.5v11M17.5 6.5v11M4 8.5v7M20 8.5v7M6.5 12h11" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-sm font-extrabold tracking-tight text-white truncate">Asistente Fit IA</h1>
+            <span class="px-1.5 py-0.5 text-[9px] font-bold rounded-md bg-violet-500/15 text-violet-300 border border-violet-500/30 shrink-0">MEMORIA ∞</span>
+          </div>
+          <p id="header-user-status" class="text-[11px] text-zinc-400 truncate">Sin perfil · Configura en Progreso</p>
+        </div>
+      </div>
+
+      <!-- Resumen rápido de macros de hoy -->
+      <button type="button" data-tab="comidas" class="text-right bg-[#18181b] hover:bg-zinc-800/90 transition px-2.5 py-1.5 rounded-xl border border-zinc-800 shrink-0">
+        <div id="header-kcal-badge" class="text-[11px] font-bold text-violet-400">0 kcal</div>
+        <div id="header-prot-badge" class="text-[10px] font-semibold text-[#10b981]">0g prot</div>
+      </button>
+    </header>
+
+    <!-- NOTIFICACIÓN FLOTANTE (TOAST) -->
+    <div id="toast-banner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-violet-500/50 text-xs text-white shadow-2xl flex items-center justify-between gap-2">
+      <span id="toast-msg" class="leading-snug">Notificación</span>
+      <button type="button" id="toast-close" class="text-zinc-400 hover:text-white font-bold px-1">✕</button>
+    </div>
+
+    <!-- ÁREA DE CONTENIDO DE LAS 5 PESTAÑAS -->
+    <main class="flex-1 overflow-hidden relative flex flex-col">
+
+      <!-- =================================================================== -->
+      <!-- PESTAÑA 1: IA CHAT                                                  -->
+      <!-- =================================================================== -->
+      <section id="panel-chat" class="tab-panel flex-1 flex flex-col h-full overflow-hidden">
+        <!-- Barra de estado de Memoria Permanente -->
+        <div class="px-3.5 py-2 bg-[#121215] border-b border-zinc-800/80 flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2 h-2 rounded-full bg-[#10b981] shrink-0"></span>
+            <p id="chat-mem-summary" class="text-[11px] text-zinc-300 truncate">
+              <span class="text-violet-400 font-semibold">Memoria vacía:</span> Solo guarda lo que registres
+            </p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" data-tab="progreso" class="text-[11px] text-violet-300 hover:text-white px-2 py-1 rounded-lg bg-violet-500/15 border border-violet-500/30 font-medium">
+              🧠 Memoria
+            </button>
+            <button type="button" id="btn-reset-chat-view" class="text-[11px] text-zinc-400 hover:text-white px-2 py-1 rounded-lg bg-zinc-800/80">
+              Limpiar
+            </button>
+          </div>
+        </div>
+
+        <!-- Aviso inicial cuando no hay perfil configurado -->
+        <div id="empty-profile-alert" class="mx-3.5 mt-3 p-3 rounded-2xl fit-card-accent flex items-center justify-between gap-2.5 shrink-0">
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-white">App lista para empezar desde cero</div>
+            <p class="text-[11px] text-zinc-400 truncate">Configura tu perfil y metas en Progreso o cuéntame tus datos aquí.</p>
+          </div>
+          <button type="button" data-tab="progreso" class="px-3 py-1.5 rounded-xl bg-[#8b5cf6] hover:bg-violet-500 text-white text-xs font-semibold shrink-0 transition">
+            Perfil
+          </button>
+        </div>
+
+        <!-- Lista de mensajes -->
+        <div id="chat-messages-box" class="flex-1 overflow-y-auto px-3.5 py-3 space-y-3"></div>
+
+        <!-- Sugerencias rápidas -->
+        <div class="px-3 pt-2 pb-1 bg-[#09090b] border-t border-zinc-800/80 shrink-0">
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            <button type="button" data-quick-chat="Analiza mis comidas de hoy (Desayuno, Almuerzo y Cena) y dime qué me falta para cumplir mis metas." class="quick-chat-chip whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium bg-[#18181b] hover:bg-violet-500/20 text-zinc-200 border border-zinc-800 transition shrink-0">
+              🍽️ Revisar comidas de hoy
+            </button>
+            <button type="button" data-quick-chat="Calcula mis calorías y proteínas ideales según los datos de mi perfil." class="quick-chat-chip whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium bg-[#18181b] hover:bg-violet-500/20 text-zinc-200 border border-zinc-800 transition shrink-0">
+              🎯 Calcular kcal y proteína
+            </button>
+            <button type="button" data-quick-chat="Revisa mi historial de rutinas y récords personales y dime cómo progresar." class="quick-chat-chip whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium bg-[#18181b] hover:bg-violet-500/20 text-zinc-200 border border-zinc-800 transition shrink-0">
+              🏋️ Evaluar rutina y PRs
+            </button>
+            <button type="button" data-quick-chat="Con base en todo mi historial guardado a largo plazo, ¿qué me recomiendas hacer esta semana?" class="quick-chat-chip whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium bg-[#18181b] hover:bg-violet-500/20 text-zinc-200 border border-zinc-800 transition shrink-0">
+              📊 Recomendación semanal
+            </button>
+          </div>
+        </div>
+
+        <!-- Formulario de envío -->
+        <form id="chat-submit-form" class="px-3 pb-3 pt-1.5 bg-[#09090b] flex items-center gap-2 shrink-0">
+          <input
+            id="chat-text-input"
+            type="text"
+            autocomplete="off"
+            placeholder="Escribe tus datos, comidas, alergias o dudas..."
+            class="flex-1 bg-[#18181b] border border-zinc-800 focus:border-[#8b5cf6] rounded-2xl px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none transition"
+          />
+          <button
+            id="chat-send-button"
+            type="submit"
+            class="w-10 h-10 rounded-2xl bg-[#8b5cf6] hover:bg-violet-500 active:scale-95 text-white flex items-center justify-center transition shrink-0 disabled:opacity-40"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7" />
+            </svg>
+          </button>
+        </form>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- PESTAÑA 2: COMIDAS (DESAYUNO, ALMUERZO Y CENA)                      -->
+      <!-- =================================================================== -->
+      <section id="panel-comidas" class="tab-panel hidden flex-1 overflow-y-auto px-4 py-4 space-y-4">
+        <!-- Selector de fecha y barras de progreso -->
+        <div class="fit-card rounded-2xl p-4 space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-white">Diario de Comidas</h2>
+              <p class="text-[11px] text-zinc-400">Registro por fecha sin límite de tiempo</p>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" id="btn-date-prev" class="w-8 h-8 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white flex items-center justify-center text-xs font-bold">◀</button>
+              <input id="input-meal-date" type="date" class="bg-zinc-900 border border-zinc-800 rounded-xl px-2 py-1.5 text-xs text-violet-300 font-semibold focus:outline-none focus:border-[#8b5cf6]" />
+              <button type="button" id="btn-date-next" class="w-8 h-8 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white flex items-center justify-center text-xs font-bold">▶</button>
+            </div>
+          </div>
+
+          <!-- Barra de Calorías -->
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-zinc-300 font-medium">Calorías totales</span>
+              <span class="font-bold text-white"><span id="bar-kcal-current">0</span> / <span id="bar-kcal-goal">--</span> kcal</span>
+            </div>
+            <div class="w-full h-2.5 bg-zinc-900 rounded-full overflow-hidden border border-zinc-800/80">
+              <div id="bar-kcal-fill" class="h-full bg-gradient-to-r from-[#8b5cf6] to-violet-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p id="bar-kcal-hint" class="text-[11px] text-zinc-400 mt-1">Configura tu meta calórica en Progreso o agrega alimentos abajo.</p>
+          </div>
+
+          <!-- Barra de Proteínas -->
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-zinc-300 font-medium">Proteínas totales</span>
+              <span class="font-bold text-[#10b981]"><span id="bar-prot-current">0</span> / <span id="bar-prot-goal">--</span> g</span>
+            </div>
+            <div class="w-full h-2.5 bg-zinc-900 rounded-full overflow-hidden border border-zinc-800/80">
+              <div id="bar-prot-fill" class="h-full bg-gradient-to-r from-[#10b981] to-emerald-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <div class="flex items-center justify-between mt-1.5">
+              <p id="bar-prot-hint" class="text-[11px] text-zinc-400">0 g registrados en este día.</p>
+              <button type="button" id="btn-consult-meals-ai" class="text-[11px] font-semibold text-violet-400 hover:text-violet-300">
+                ✨ Evaluar con IA →
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 SECCIONES SEPARADAS: DESAYUNO, ALMUERZO, CENA -->
+        <div class="space-y-3">
+          <!-- Desayuno -->
+          <div class="fit-card rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-sm">🌅</span>
+                <div>
+                  <h3 class="text-sm font-bold text-white">Desayuno</h3>
+                  <p id="subtotal-desayuno" class="text-[11px] text-zinc-400">0 kcal · 0 g proteína</p>
+                </div>
+              </div>
+              <button type="button" data-add-slot="desayuno" class="px-3 py-1.5 rounded-xl bg-violet-500/20 hover:bg-violet-500/30 border border-violet-500/40 text-xs font-semibold text-violet-200 transition">
+                + Agregar
+              </button>
+            </div>
+            <div id="items-desayuno" class="space-y-1.5"></div>
+          </div>
+
+          <!-- Almuerzo -->
+          <div class="fit-card rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-sm">☀️</span>
+                <div>
+                  <h3 class="text-sm font-bold text-white">Almuerzo</h3>
+                  <p id="subtotal-almuerzo" class="text-[11px] text-zinc-400">0 kcal · 0 g proteína</p>
+                </div>
+              </div>
+              <button type="button" data-add-slot="almuerzo" class="px-3 py-1.5 rounded-xl bg-violet-500/20 hover:bg-violet-500/30 border border-violet-500/40 text-xs font-semibold text-violet-200 transition">
+                + Agregar
+              </button>
+            </div>
+            <div id="items-almuerzo" class="space-y-1.5"></div>
+          </div>
+
+          <!-- Cena -->
+          <div class="fit-card rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-sm">🌙</span>
+                <div>
+                  <h3 class="text-sm font-bold text-white">Cena</h3>
+                  <p id="subtotal-cena" class="text-[11px] text-zinc-400">0 kcal · 0 g proteína</p>
+                </div>
+              </div>
+              <button type="button" data-add-slot="cena" class="px-3 py-1.5 rounded-xl bg-violet-500/20 hover:bg-violet-500/30 border border-violet-500/40 text-xs font-semibold text-violet-200 transition">
+                + Agregar
+              </button>
+            </div>
+            <div id="items-cena" class="space-y-1.5"></div>
+          </div>
+        </div>
+
+        <div class="flex justify-end pb-4">
+          <button type="button" id="btn-clear-day-meals" class="text-[11px] text-rose-400 hover:underline">
+            Vaciar comidas de esta fecha
+          </button>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- PESTAÑA 3: DIETAS RECOMENDADAS                                      -->
+      <!-- =================================================================== -->
+      <section id="panel-dietas" class="tab-panel hidden flex-1 overflow-y-auto px-4 py-4 space-y-4">
+        <!-- Resumen de metas vinculadas -->
+        <div class="fit-card rounded-2xl p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-white">Dietas Personalizadas</h2>
+              <p class="text-[11px] text-zinc-400">Ajustadas a tus metas y Memoria IA</p>
+            </div>
+            <span id="diets-goal-pill" class="px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-violet-500/15 text-violet-300 border border-violet-500/30 shrink-0">
+              Sin objetivo
+            </span>
+          </div>
+
+          <!-- Cuadro de metas activas -->
+          <div id="diets-metrics-grid" class="grid grid-cols-3 gap-2">
+            <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-2.5 text-center">
+              <div class="text-[10px] text-zinc-400">Meta Calorías</div>
+              <div id="diets-kcal-val" class="text-xs font-extrabold text-violet-400 mt-0.5">-- kcal</div>
+            </div>
+            <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-2.5 text-center">
+              <div class="text-[10px] text-zinc-400">Meta Proteína</div>
+              <div id="diets-prot-val" class="text-xs font-extrabold text-[#10b981] mt-0.5">-- g</div>
+            </div>
+            <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-2.5 text-center">
+              <div class="text-[10px] text-zinc-400">Memoria IA</div>
+              <div id="diets-mem-val" class="text-xs font-extrabold text-white mt-0.5">0 notas</div>
+            </div>
+          </div>
+
+          <!-- Aviso si faltan metas -->
+          <div id="diets-no-profile-box" class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-2">
+            <p class="text-[11px] text-amber-200 leading-snug">
+              Configura tu perfil y metas en <strong>Progreso</strong> para calcular porciones exactas.
+            </p>
+            <button type="button" data-tab="progreso" class="px-2.5 py-1.5 rounded-xl bg-[#8b5cf6] hover:bg-violet-500 text-white text-[11px] font-semibold shrink-0">
+              Ir a Perfil
+            </button>
+          </div>
+        </div>
+
+        <!-- Generador con IA y 4 plantillas locales adaptables -->
+        <div class="fit-card rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-violet-400">Crear Menú Diario</h3>
+            <span class="text-[10px] text-zinc-400">Desayuno · Almuerzo · Cena</span>
+          </div>
+
+          <div class="space-y-2">
+            <input
+              id="input-diet-preference"
+              type="text"
+              placeholder="Preferencia opcional (ej: sin lácteos, económico, sin pescado...)"
+              class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#8b5cf6]"
+            />
+            <button
+              id="btn-generate-diet-ai"
+              type="button"
+              class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#8b5cf6] to-violet-600 hover:from-violet-500 hover:to-violet-600 text-white font-semibold text-xs shadow-lg flex items-center justify-center gap-2 transition disabled:opacity-50"
+            >
+              <span>✨ Generar Dieta con IA según mi Perfil</span>
+            </button>
+          </div>
+
+          <!-- 4 Plantillas Locales Adaptables -->
+          <div class="pt-2.5 border-t border-zinc-800">
+            <div class="text-[11px] text-zinc-400 mb-2">O elige una plantilla adaptable a tus metas:</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-diet-tpl="volumen" class="p-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-emerald-500/40 text-left transition">
+                <div class="text-[11px] font-bold text-[#10b981]">💪 Volumen limpio</div>
+                <div class="text-[10px] text-zinc-400 truncate">Superávit y energía densa</div>
+              </button>
+              <button type="button" data-diet-tpl="definicion" class="p-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-amber-500/40 text-left transition">
+                <div class="text-[11px] font-bold text-amber-300">🔥 Definición</div>
+                <div class="text-[10px] text-zinc-400 truncate">Alta proteína y saciedad</div>
+              </button>
+              <button type="button" data-diet-tpl="mantenimiento" class="p-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-violet-500/40 text-left transition">
+                <div class="text-[11px] font-bold text-violet-300">⚖️ Mantenimiento</div>
+                <div class="text-[10px] text-zinc-400 truncate">Equilibrio diario completo</div>
+              </button>
+              <button type="button" data-diet-tpl="rapida" class="p-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-sky-500/40 text-left transition">
+                <div class="text-[11px] font-bold text-sky-300">⚡ Alta proteína rápida</div>
+                <div class="text-[10px] text-zinc-400 truncate">Preparación en 10 min</div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dieta Activa Generada -->
+        <div id="active-diet-wrapper" class="hidden space-y-3">
+          <div class="fit-card-accent rounded-2xl p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-[#10b981]">Plan Seleccionado</div>
+                <h3 id="diet-plan-title" class="text-sm font-bold text-white truncate">Menú Diario</h3>
+                <p id="diet-plan-totals" class="text-[11px] text-violet-300 font-semibold mt-0.5">0 kcal · 0 g proteína</p>
+              </div>
+              <button type="button" id="btn-save-diet-fav" class="px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-[11px] font-semibold text-amber-300 shrink-0 transition">
+                ★ Guardar
+              </button>
+            </div>
+
+            <p id="diet-plan-note" class="text-[11px] text-zinc-300 bg-zinc-900 border border-zinc-800 rounded-xl p-2.5 leading-relaxed"></p>
+
+            <button type="button" id="btn-load-all-diet-meals" class="w-full py-2.5 rounded-xl bg-[#10b981] hover:bg-emerald-500 text-zinc-950 font-bold text-xs transition flex items-center justify-center gap-1.5">
+              <span>📥 Cargar día completo en Comidas</span>
+            </button>
+          </div>
+
+          <div id="diet-plan-slots-container" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Dietas Favoritas Guardadas -->
+        <div class="fit-card rounded-2xl p-4 space-y-2.5 mb-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-300">★ Dietas Favoritas Guardadas</h3>
+            <span id="fav-diets-counter" class="text-[11px] text-zinc-400">0 guardadas</span>
+          </div>
+          <div id="fav-diets-list" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- PESTAÑA 4: RUTINA                                                   -->
+      <!-- =================================================================== -->
+      <section id="panel-rutina" class="tab-panel hidden flex-1 overflow-y-auto px-4 py-4 space-y-4">
+        <!-- Selector de fecha y plantillas de 1 toque -->
+        <div class="fit-card rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-white">Registro de Rutina</h2>
+              <p class="text-[11px] text-zinc-400">Sobrecarga progresiva y récords (PRs)</p>
+            </div>
+            <input id="input-workout-date" type="date" class="bg-zinc-900 border border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs text-violet-300 font-semibold focus:outline-none focus:border-[#8b5cf6]" />
+          </div>
+
+          <div>
+            <div class="text-[11px] text-zinc-400 mb-1.5">Cargar plantilla base con 1 toque:</div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" data-workout-tpl="fullbodyA" class="py-2 px-2 rounded-xl bg-zinc-900 hover:bg-violet-500/20 border border-zinc-800 hover:border-violet-500/40 text-[11px] font-semibold text-violet-200 transition">
+                Full Body A
+              </button>
+              <button type="button" data-workout-tpl="fullbodyB" class="py-2 px-2 rounded-xl bg-zinc-900 hover:bg-violet-500/20 border border-zinc-800 hover:border-violet-500/40 text-[11px] font-semibold text-violet-200 transition">
+                Full Body B
+              </button>
+              <button type="button" data-workout-tpl="torsoPierna" class="py-2 px-2 rounded-xl bg-zinc-900 hover:bg-violet-500/20 border border-zinc-800 hover:border-violet-500/40 text-[11px] font-semibold text-violet-200 transition">
+                Torso / Pierna
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Formulario para anotar ejercicio -->
+        <div class="fit-card rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-violet-400">Anotar Ejercicio</h3>
+            <button type="button" id="btn-consult-workout-ai" class="text-[11px] font-semibold text-[#10b981] hover:underline">
+              ✨ Revisar rutina con IA
+            </button>
+          </div>
+
+          <form id="form-add-workout" class="space-y-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Ejercicio</label>
+                <input id="input-ex-name" list="datalist-exercises" required placeholder="Ej: Press de banca" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#8b5cf6]" />
+                <datalist id="datalist-exercises">
+                  <option value="Sentadilla libre">
+                  <option value="Press de banca plano">
+                  <option value="Remo con barra">
+                  <option value="Jalón al pecho en polea">
+                  <option value="Press militar con mancuernas">
+                  <option value="Peso muerto rumano">
+                  <option value="Prensa de piernas">
+                  <option value="Curl de bíceps con barra">
+                  <option value="Extensión de tríceps en polea">
+                  <option value="Elevaciones laterales">
+                </datalist>
+              </div>
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Grupo muscular</label>
+                <select id="input-ex-muscle" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-[#8b5cf6]">
+                  <option value="Pecho">Pecho</option>
+                  <option value="Espalda">Espalda</option>
+                  <option value="Piernas">Piernas</option>
+                  <option value="Hombros">Hombros</option>
+                  <option value="Brazos">Brazos (Bíceps/Tríceps)</option>
+                  <option value="Core">Core / Abdomen</option>
+                  <option value="Full Body">Full Body</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Series</label>
+                <input id="input-ex-sets" type="number" min="1" max="30" value="3" required class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-[#8b5cf6]" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Reps</label>
+                <input id="input-ex-reps" type="number" min="1" max="100" value="10" required class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-[#8b5cf6]" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Peso (kg)</label>
+                <input id="input-ex-weight" type="number" min="0" max="500" step="0.5" placeholder="0" required class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-[#8b5cf6]" />
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-[#8b5cf6] hover:bg-violet-500 text-white font-semibold text-sm transition">
+              + Guardar ejercicio
+            </button>
+          </form>
+        </div>
+
+        <!-- Lista de ejercicios de la fecha seleccionada -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Sesión del día seleccionado</h3>
+            <span id="workout-day-counter" class="text-[11px] text-zinc-400">0 ejercicios</span>
+          </div>
+          <div id="workout-day-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Récords Personales Históricos (PRs) -->
+        <div class="fit-card rounded-2xl p-4 space-y-2.5 mb-4">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-[#10b981]">🏆 Récords Personales Históricos (PRs)</h3>
+          <div id="workout-prs-list" class="space-y-1.5"></div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- PESTAÑA 5: PROGRESO (PERFIL, METAS, PESO, GRÁFICA SVG Y MEMORIA IA)  -->
+      <!-- =================================================================== -->
+      <section id="panel-progreso" class="tab-panel hidden flex-1 overflow-y-auto px-4 py-4 space-y-4">
+        <!-- Métricas rápidas de peso e IMC -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="fit-card rounded-2xl p-3 text-center">
+            <div class="text-[11px] text-zinc-400">Peso Actual</div>
+            <div id="stat-current-weight" class="text-base font-extrabold text-white mt-0.5">-- kg</div>
+            <div id="stat-weight-change" class="text-[10px] text-zinc-400 mt-0.5">Sin datos</div>
+          </div>
+          <div class="fit-card rounded-2xl p-3 text-center">
+            <div class="text-[11px] text-zinc-400">IMC</div>
+            <div id="stat-bmi-val" class="text-base font-extrabold text-violet-400 mt-0.5">--</div>
+            <div id="stat-bmi-label" class="text-[10px] text-zinc-400 mt-0.5">Falta estatura</div>
+          </div>
+          <div class="fit-card rounded-2xl p-3 text-center">
+            <div class="text-[11px] text-zinc-400">Registros</div>
+            <div id="stat-weight-total" class="text-base font-extrabold text-[#10b981] mt-0.5">0</div>
+            <div class="text-[10px] text-zinc-400 mt-0.5">Pesajes</div>
+          </div>
+        </div>
+
+        <!-- Registro histórico de peso corporal + Gráfica SVG adaptativa -->
+        <div class="fit-card rounded-2xl p-4 space-y-3">
+          <div>
+            <h2 class="text-sm font-bold text-white">Evolución de Peso Corporal</h2>
+            <p class="text-[11px] text-zinc-400">Historial ilimitado y gráfica adaptativa</p>
+          </div>
+
+          <form id="form-add-weight" class="space-y-2">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Fecha</label>
+                <input id="input-weight-date" type="date" required class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#8b5cf6]" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Peso (kg)</label>
+                <input id="input-weight-kg" type="number" step="0.1" min="25" max="250" required placeholder="Ej: 51.2" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#8b5cf6]" />
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <input id="input-weight-note" type="text" placeholder="Nota opcional (ej: en ayunas)" class="flex-1 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#8b5cf6]" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-[#10b981] hover:bg-emerald-500 text-zinc-950 font-bold text-xs shrink-0 transition">
+                + Guardar
+              </button>
+            </div>
+          </form>
+
+          <!-- Contenedor Gráfica SVG Adaptativa -->
+          <div id="weight-svg-container" class="w-full h-40 bg-zinc-900/90 rounded-xl border border-zinc-800 p-2 flex items-center justify-center overflow-hidden"></div>
+
+          <!-- Lista histórica de pesajes -->
+          <div id="weight-logs-list" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
+        </div>
+
+        <!-- Formulario de Perfil y Metas (100% vacío por defecto) -->
+        <div class="fit-card rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-white">Perfil y Metas</h2>
+              <p class="text-[11px] text-zinc-400">Personalizable para cualquier usuario</p>
+            </div>
+            <button type="button" id="btn-calc-suggested-goals" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-[11px] font-semibold text-[#10b981] transition shrink-0">
+              ⚡ Calcular metas sugeridas
+            </button>
+          </div>
+
+          <form id="form-user-profile" class="space-y-3">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Nombre / Alias</label>
+                <input id="prof-input-name" type="text" placeholder="Ej: Alex" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-[#8b5cf6]" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Sexo biológico</label>
+                <select id="prof-input-sex" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-[#8b5cf6]">
+                  <option value="">-- Seleccionar --</option>
+                  <option value="Masculino">Masculino</option>
+                  <option value="Femenino">Femenino</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Edad (años)</label>
+                <input id="prof-input-age" type="number" min="10" max="99" placeholder="Ej: 17" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-[#8b5cf6]" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Peso (kg)</label>
+                <input id="prof-input-weight" type="number" step="0.1" min="25" max="250" placeholder="Ej: 51.2" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-[#8b5cf6]" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Estatura (cm)</label>
+                <input id="prof-input-height" type="number" min="100" max="240" placeholder="Ej: 167" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-[#8b5cf6]" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Nivel de actividad</label>
+                <select id="prof-input-activity" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#8b5cf6]">
+                  <option value="">-- Seleccionar --</option>
+                  <option value="1.35">Ligero (1-2 días/sem)</option>
+                  <option value="1.55">Moderado (3-4 días/sem)</option>
+                  <option value="1.72">Intenso (5-6 días/sem)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Objetivo</label>
+                <select id="prof-input-goal" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#8b5cf6]">
+                  <option value="">-- Seleccionar --</option>
+                  <option value="Volumen">Volumen (ganar masa)</option>
+                  <option value="Definición">Definición (bajar grasa)</option>
+                  <option value="Mantenimiento">Mantenimiento</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Meta Calorías (kcal)</label>
+                <input id="prof-input-kcal" type="number" min="0" max="8000" placeholder="Ej: 2350" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-[#8b5cf6]" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Meta Proteína (g)</label>
+                <input id="prof-input-prot" type="number" min="0" max="500" placeholder="Ej: 95" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-[#8b5cf6]" />
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-[#8b5cf6] hover:bg-violet-500 text-white font-semibold text-sm transition">
+              Guardar perfil y metas
+            </button>
+          </form>
+        </div>
+
+        <!-- Gestor Editable de Memoria Permanente a Largo Plazo -->
+        <div class="fit-card rounded-2xl p-4 space-y-3">
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-violet-400">🧠 Memoria Permanente IA (Largo Plazo)</h3>
+            <p class="text-[11px] text-zinc-400">Recuerdos clave (alergias, lesiones, gustos) que la IA conserva siempre</p>
+          </div>
+
+          <form id="form-add-memory" class="flex gap-2">
+            <input id="input-memory-text" type="text" required placeholder="Ej: Soy intolerante a la lactosa / Entreno 4 días..." class="flex-1 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#8b5cf6]" />
+            <button type="submit" class="px-3 py-2 rounded-xl bg-[#8b5cf6] hover:bg-violet-500 text-white text-xs font-semibold shrink-0">
+              + Añadir
+            </button>
+          </form>
+
+          <div id="memory-list-container" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+        </div>
+
+        <!-- Botón Borrar Todos los Datos con Confirmación -->
+        <div class="fit-card rounded-2xl p-4 space-y-2.5 mb-4">
+          <div class="text-xs font-bold text-white">Reinicio Total / Cambio de Usuario</div>
+          <p class="text-[11px] text-zinc-400">Borra absolutamente todos los registros, historial y memoria para dejar la app vacía.</p>
+          <button type="button" id="btn-wipe-open" class="w-full py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-xs font-semibold text-rose-300 transition">
+            Borrar todos los datos
+          </button>
+          <div id="wipe-confirm-box" class="hidden p-3 rounded-xl bg-rose-950/40 border border-rose-500/40 space-y-2">
+            <p class="text-xs text-rose-200">¿Seguro que deseas borrar todo el historial y dejar la app 100% vacía?</p>
+            <div class="flex gap-2">
+              <button type="button" id="btn-wipe-confirm" class="flex-1 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">
+                Sí, borrar todo
+              </button>
+              <button type="button" id="btn-wipe-cancel" class="flex-1 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 text-xs">
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- MODAL PARA AGREGAR ALIMENTOS A DESAYUNO / ALMUERZO / CENA -->
+    <div id="food-modal-backdrop" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
+      <div class="w-full max-w-md bg-[#18181b] border border-zinc-700 rounded-2xl p-4 space-y-3.5 shadow-2xl max-h-[85dvh] overflow-y-auto">
+        <div class="flex items-center justify-between border-b border-zinc-800 pb-2.5">
+          <div>
+            <h3 id="food-modal-heading" class="text-sm font-bold text-white">Agregar a Desayuno</h3>
+            <p id="food-modal-date-label" class="text-[11px] text-zinc-400">Fecha: hoy</p>
+          </div>
+          <button type="button" id="btn-close-food-modal" class="w-8 h-8 rounded-xl bg-zinc-800 text-zinc-300 hover:text-white flex items-center justify-center text-sm font-bold">✕</button>
+        </div>
+
+        <!-- Alimentos rápidos comunes (1 toque) -->
+        <div>
+          <div class="text-[11px] font-semibold text-violet-400 mb-1.5">Alimentos rápidos comunes (1 toque):</div>
+          <div id="quick-foods-container" class="grid grid-cols-2 gap-1.5"></div>
+        </div>
+
+        <!-- Formulario de alimento personalizado -->
+        <form id="form-custom-food" class="space-y-2.5 pt-2.5 border-t border-zinc-800">
+          <div class="text-[11px] font-semibold text-zinc-300">O agrega un alimento personalizado:</div>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="col-span-2">
+              <label class="block text-[10px] text-zinc-400 mb-1">Alimento</label>
+              <input id="custom-food-name" type="text" required placeholder="Ej: Pechuga de pollo" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#8b5cf6]" />
+            </div>
+            <div>
+              <label class="block text-[10px] text-zinc-400 mb-1">Gramos (g)</label>
+              <input id="custom-food-grams" type="number" min="1" max="3000" placeholder="150" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#8b5cf6]" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] text-zinc-400 mb-1">Calorías (kcal)</label>
+              <input id="custom-food-kcal" type="number" min="0" max="5000" required placeholder="250" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#8b5cf6]" />
+            </div>
+            <div>
+              <label class="block text-[10px] text-zinc-400 mb-1">Proteínas (g)</label>
+              <input id="custom-food-prot" type="number" min="0" max="300" step="0.5" required placeholder="30" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#8b5cf6]" />
+            </div>
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-[#8b5cf6] hover:bg-violet-500 text-white font-semibold text-xs transition">
+            Guardar en esta comida
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- BARRA DE NAVEGACIÓN INFERIOR FIJA (5 PESTAÑAS) -->
+    <nav id="bottom-nav-bar" class="bg-[#09090b]/95 backdrop-blur-md border-t border-zinc-800 px-1.5 py-1.5 grid grid-cols-5 gap-1 shrink-0 z-20">
+      <button type="button" data-tab="chat" id="tab-btn-chat" class="nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-violet-400 bg-violet-500/15 transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+        </svg>
+        <span class="text-[10px] font-semibold">IA Chat</span>
+      </button>
+
+      <button type="button" data-tab="comidas" id="tab-btn-comidas" class="nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-zinc-400 hover:text-zinc-200 transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+        </svg>
+        <span class="text-[10px] font-medium">Comidas</span>
+      </button>
+
+      <button type="button" data-tab="dietas" id="tab-btn-dietas" class="nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-zinc-400 hover:text-zinc-200 transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+        </svg>
+        <span class="text-[10px] font-medium">Dietas</span>
+      </button>
+
+      <button type="button" data-tab="rutina" id="tab-btn-rutina" class="nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-zinc-400 hover:text-zinc-200 transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 6.5v11M17.5 6.5v11M4 8.5v7M20 8.5v7M6.5 12h11" />
+        </svg>
+        <span class="text-[10px] font-medium">Rutina</span>
+      </button>
+
+      <button type="button" data-tab="progreso" id="tab-btn-progreso" class="nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-zinc-400 hover:text-zinc-200 transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+        </svg>
+        <span class="text-[10px] font-medium">Progreso</span>
+      </button>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. SAFE STORAGE (LOCALSTORAGE + IN-MEMORY FALLBACK)
+      // =========================================================================
+      const STORAGE_KEY = 'asistente_fit_ia_v5_complete';
+      const inMemoryBackup = {};
+
+      const safeStorage = {
+        getItem(key) {
+          try {
+            return window.localStorage.getItem(key);
+          } catch (err) {
+            return Object.prototype.hasOwnProperty.call(inMemoryBackup, key)
+              ? inMemoryBackup[key]
+              : null;
+          }
+        },
+        setItem(key, val) {
+          inMemoryBackup[key] = val;
+          try {
+            window.localStorage.setItem(key, val);
+          } catch (err) {
+            // Respaldo en memoria activo si localStorage está bloqueado en iframe
+          }
+        }
+      };
+
+      // =========================================================================
+      // 2. UTILIDADES DE FECHA Y DATOS CATÁLOGO
+      // =========================================================================
+      function getTodayISO() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function addDaysISO(isoStr, days) {
+        const parts = (isoStr || getTodayISO()).split('-').map(Number);
+        const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+        dt.setDate(dt.getDate() + days);
+        const y = dt.getFullYear();
+        const m = String(dt.getMonth() + 1).padStart(2, '0');
+        const d = String(dt.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      const COMMON_FOODS_LIST = [
+        { name: '2 Huevos enteros', grams: 110, kcal: 155, prot: 12.5 },
+        { name: 'Pechuga de pollo', grams: 150, kcal: 248, prot: 46.5 },
+        { name: 'Arroz blanco cocido', grams: 200, kcal: 260, prot: 5.4 },
+        { name: 'Lata de atún en agua', grams: 120, kcal: 132, prot: 28.0 },
+        { name: 'Avena en hojuelas', grams: 60, kcal: 230, prot: 8.0 },
+        { name: 'Leche entera (1 vaso)', grams: 250, kcal: 150, prot: 8.0 },
+        { name: 'Yogur griego natural', grams: 150, kcal: 130, prot: 15.0 },
+        { name: 'Carne magra de res', grams: 150, kcal: 280, prot: 40.0 },
+        { name: 'Banano / Plátano', grams: 120, kcal: 105, prot: 1.3 },
+        { name: 'Frijoles / Lentejas cocidas', grams: 150, kcal: 185, prot: 12.0 }
+      ];
+
+      const WORKOUT_PRESETS = {
+        fullbodyA: [
+          { name: 'Sentadilla libre', muscle: 'Piernas', sets: 3, reps: 8, weight: 0 },
+          { name: 'Press de banca plano', muscle: 'Pecho', sets: 3, reps: 8, weight: 0 },
+          { name: 'Remo con barra', muscle: 'Espalda', sets: 3, reps: 10, weight: 0 },
+          { name: 'Elevaciones laterales', muscle: 'Hombros', sets: 3, reps: 12, weight: 0 },
+          { name: 'Curl de bíceps con barra', muscle: 'Brazos', sets: 2, reps: 12, weight: 0 }
+        ],
+        fullbodyB: [
+          { name: 'Peso muerto rumano', muscle: 'Piernas', sets: 3, reps: 8, weight: 0 },
+          { name: 'Press militar con mancuernas', muscle: 'Hombros', sets: 3, reps: 10, weight: 0 },
+          { name: 'Jalón al pecho en polea', muscle: 'Espalda', sets: 3, reps: 10, weight: 0 },
+          { name: 'Prensa de piernas', muscle: 'Piernas', sets: 3, reps: 12, weight: 0 },
+          { name: 'Extensión de tríceps en polea', muscle: 'Brazos', sets: 2, reps: 12, weight: 0 }
+        ],
+        torsoPierna: [
+          { name: 'Press inclinado con mancuernas', muscle: 'Pecho', sets: 3, reps: 10, weight: 0 },
+          { name: 'Remo en polea baja', muscle: 'Espalda', sets: 3, reps: 10, weight: 0 },
+          { name: 'Sentadilla búlgara', muscle: 'Piernas', sets: 3, reps: 10, weight: 0 },
+          { name: 'Plancha abdominal (seg)', muscle: 'Core', sets: 3, reps: 45, weight: 0 }
+        ]
+      };
+
+      // =========================================================================
+      // 3. ESTADO INICIAL 100% VACÍO (MULTI-USUARIO)
+      // =========================================================================
+      function createCleanEmptyState() {
+        return {
+          profile: {
+            name: '',
+            sex: '',
+            age: '',
+            height: '',
+            activity: '',
+            goal: '',
+            targetKcal: '',
+            targetProtein: ''
+          },
+          selectedMealDate: getTodayISO(),
+          selectedWorkoutDate: getTodayISO(),
+          mealsByDate: {},
+          workouts: [],
+          weightLogs: [],
+          memoryNotes: [],
+          activeDiet: null,
+          savedDiets: [],
+          chatHistory: [
+            {
+              role: 'model',
+              text: '¡Hola! Soy **Asistente Fit IA**. Mi memoria inicia **100% limpia** sin datos precargados para adaptarse únicamente a ti.\n\nPuedes:\n• Configurar tu perfil y metas en **Progreso**\n• Anotar **Desayuno, Almuerzo y Cena** en **Comidas**\n• Generar menús automáticos en **Dietas**\n• Registrar tus series y récords en **Rutina**\n\nO cuéntame aquí tu edad, peso, estatura y objetivo para empezar.'
+            }
+          ]
+        };
+      }
+
+      function loadInitialState() {
+        const fresh = createCleanEmptyState();
+        try {
+          const raw = safeStorage.getItem(STORAGE_KEY);
+          if (!raw) return fresh;
+          const parsed = JSON.parse(raw);
+          return {
+            profile: { ...fresh.profile, ...(parsed.profile || {}) },
+            selectedMealDate: parsed.selectedMealDate || getTodayISO(),
+            selectedWorkoutDate: parsed.selectedWorkoutDate || getTodayISO(),
+            mealsByDate: parsed.mealsByDate && typeof parsed.mealsByDate === 'object' ? parsed.mealsByDate : {},
+            workouts: Array.isArray(parsed.workouts) ? parsed.workouts : [],
+            weightLogs: Array.isArray(parsed.weightLogs) ? parsed.weightLogs : [],
+            memoryNotes: Array.isArray(parsed.memoryNotes) ? parsed.memoryNotes : [],
+            activeDiet: parsed.activeDiet && typeof parsed.activeDiet === 'object' ? parsed.activeDiet : null,
+            savedDiets: Array.isArray(parsed.savedDiets) ? parsed.savedDiets : [],
+            chatHistory: Array.isArray(parsed.chatHistory) && parsed.chatHistory.length > 0 ? parsed.chatHistory : fresh.chatHistory
+          };
+        } catch (err) {
+          return fresh;
+        }
+      }
+
+      let state = loadInitialState();
+      let currentModalSlot = 'desayuno';
+      let isAiBusy = false;
+
+      function persistState() {
+        try {
+          safeStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // Ignorar errores de serialización
+        }
+        renderAllViews();
+      }
+
+      // =========================================================================
+      // 4. NAVEGACIÓN ENTRE PESTAÑAS Y NOTIFICACIONES
+      // =========================================================================
+      let toastTimer = null;
+      function showToast(msg) {
+        const banner = document.getElementById('toast-banner');
+        const label = document.getElementById('toast-msg');
+        if (!banner || !label) return;
+        label.textContent = msg;
+        banner.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          banner.classList.add('hidden');
+        }, 3000);
+      }
+
+      function activateTab(tabId) {
+        const allowed = ['chat', 'comidas', 'dietas', 'rutina', 'progreso'];
+        if (!allowed.includes(tabId)) return;
+
+        allowed.forEach((id) => {
+          const panel = document.getElementById(`panel-${id}`);
+          const btn = document.getElementById(`tab-btn-${id}`);
+          if (panel) {
+            if (id === tabId) {
+              panel.classList.remove('hidden');
+            } else {
+              panel.classList.add('hidden');
+            }
+          }
+          if (btn) {
+            if (id === tabId) {
+              btn.classList.add('text-violet-400', 'bg-violet-500/15');
+              btn.classList.remove('text-zinc-400');
+            } else {
+              btn.classList.remove('text-violet-400', 'bg-violet-500/15');
+              btn.classList.add('text-zinc-400');
+            }
+          }
+        });
+
+        if (tabId === 'progreso') {
+          renderWeightSVGChart();
+        }
+        if (tabId === 'chat') {
+          scrollChatBottom();
+        }
+      }
+
+      // =========================================================================
+      // 5. HELPERS ANALÍTICOS DE HISTORIAL LARGO PLAZO
+      // =========================================================================
+      function getSortedWeights() {
+        return [...state.weightLogs].sort((a, b) => a.date.localeCompare(b.date));
+      }
+
+      function getCurrentWeightKg() {
+        const sorted = getSortedWeights();
+        return sorted.length > 0 ? Number(sorted[sorted.length - 1].weight) : null;
+      }
+
+      function getHistoricalPRs() {
+        const byEx = {};
+        state.workouts.forEach((item) => {
+          const name = (item.name || '').trim();
+          if (!name) return;
+          const key = name.toLowerCase();
+          const weight = Number(item.weight || 0);
+          if (!byEx[key] || weight > byEx[key].weight) {
+            byEx[key] = {
+              name,
+              muscle: item.muscle || '',
+              weight,
+              sets: item.sets,
+              reps: item.reps,
+              date: item.date
+            };
+          }
+        });
+        return Object.values(byEx).sort((a, b) => b.weight - a.weight);
+      }
+
+      function getNutritionHistorySummary() {
+        const keys = Object.keys(state.mealsByDate);
+        let daysCount = 0;
+        let totalKcal = 0;
+        let totalProt = 0;
+
+        keys.forEach((dateKey) => {
+          const list = Array.isArray(state.mealsByDate[dateKey]) ? state.mealsByDate[dateKey] : [];
+          if (list.length > 0) {
+            daysCount++;
+            list.forEach((f) => {
+              totalKcal += Number(f.kcal || 0);
+              totalProt += Number(f.prot || 0);
+            });
+          }
+        });
+
+        return {
+          daysCount,
+          avgKcal: daysCount > 0 ? Math.round(totalKcal / daysCount) : 0,
+          avgProt: daysCount > 0 ? Math.round(totalProt / daysCount) : 0
+        };
+      }
+
+      // =========================================================================
+      // 6. PESTAÑA 1: IA CHAT (GEMINI API + RESPALDO INTELIGENTE OFFLINE)
+      // =========================================================================
+      function buildCoachInstruction() {
+        const p = state.profile;
+        const w = getCurrentWeightKg();
+        const hasAge = p.age !== '' && p.age !== null;
+        const hasHeight = p.height !== '' && p.height !== null;
+
+        let bmiText = 'No disponible';
+        if (w !== null && hasHeight && Number(p.height) > 0) {
+          const hMeters = Number(p.height) / 100;
+          bmiText = (w / (hMeters * hMeters)).toFixed(1);
+        }
+
+        const todayKey = getTodayISO();
+        const todayItems = Array.isArray(state.mealsByDate[todayKey]) ? state.mealsByDate[todayKey] : [];
+        const summarizeSlot = (slot) => {
+          const arr = todayItems.filter((x) => x.slot === slot);
+          if (arr.length === 0) return 'Sin registros';
+          const k = arr.reduce((a, b) => a + Number(b.kcal || 0), 0);
+          const pr = arr.reduce((a, b) => a + Number(b.prot || 0), 0);
+          return `${arr.map((x) => `${x.name} (${x.kcal}kcal, ${x.prot}g)`).join(', ')} [Subtotal: ${k}kcal, ${pr}g prot]`;
+        };
+
+        const todayKcal = todayItems.reduce((a, b) => a + Number(b.kcal || 0), 0);
+        const todayProt = todayItems.reduce((a, b) => a + Number(b.prot || 0), 0);
+        const nutriHist = getNutritionHistorySummary();
+        const sortedWeights = getSortedWeights();
+        const weightTimeline = sortedWeights.length > 0
+          ? sortedWeights.map((x) => `${x.date}: ${x.weight}kg${x.note ? ` (${x.note})` : ''}`).join(' -> ')
+          : 'Sin registros de peso todavía.';
+
+        const prs = getHistoricalPRs();
+        const prsText = prs.length > 0
+          ? prs.map((pr) => `- ${pr.name}: ${pr.weight} kg (${pr.sets}x${pr.reps}, ${pr.date})`).join('\n')
+          : 'Sin récords personales todavía.';
+
+        const recentWorkouts = state.workouts.length > 0
+          ? state.workouts.slice(0, 15).map((wk) => `- [${wk.date}] ${wk.name} (${wk.muscle || 'General'}): ${wk.sets}x${wk.reps} @ ${wk.weight}kg`).join('\n')
+          : 'Sin rutinas registradas todavía.';
+
+        const memNotes = state.memoryNotes.length > 0
+          ? state.memoryNotes.map((n, idx) => `${idx + 1}. [${n.date}] ${n.text}`).join('\n')
+          : 'Sin recuerdos permanentes guardados.';
+
+        return `Eres "Asistente Fit IA", entrenador personal y nutricionista deportivo experto en hipertrofia, fuerza y composición corporal.
+
+REGLAS ESTRICTAS:
+1. NO inventes ni asumas datos personales. Usa únicamente los datos reales de "CONTEXTO DEL USUARIO".
+2. Si faltan datos esenciales (edad, peso, estatura u objetivo), pídelos amablemente e invita a completarlos en "Progreso".
+3. Si el usuario es menor de 18 años (cuando indique su edad), prioriza superávits moderados, comida real, 8h de sueño y técnica segura; nunca recomiendes déficits extremos ni suplementos riesgosos.
+4. MEMORIA PERMANENTE: Si el usuario revela algún dato personal nuevo duradero (alergias, lesiones, preferencias de comida, horarios, edad, estatura u objetivo), incluye al final de tu respuesta una etiqueta exacta:
+[MEMORIA: dato clave conciso]
+Si no hay datos nuevos relevantes, no pongas la etiqueta.
+5. Responde en español, claro, conciso y bien estructurado para pantalla móvil.
+
+==================== CONTEXTO DEL USUARIO ====================
+PERFIL:
+- Nombre/Alias: ${p.name || 'No especificado'}
+- Sexo: ${p.sex || 'No especificado'}
+- Edad: ${hasAge ? p.age + ' años' : 'No especificado'}
+- Estatura: ${hasHeight ? p.height + ' cm' : 'No especificado'}
+- Peso actual: ${w !== null ? w + ' kg' : 'No especificado'}
+- IMC estimado: ${bmiText}
+- Objetivo: ${p.goal || 'No especificado'}
+- Meta diaria: ${p.targetKcal ? p.targetKcal + ' kcal' : 'No definida'} | ${p.targetProtein ? p.targetProtein + ' g proteína' : 'No definida'}
+
+MEMORIA PERMANENTE A LARGO PLAZO:
+${memNotes}
+
+COMIDAS DE HOY (${todayKey}):
+- Desayuno: ${summarizeSlot('desayuno')}
+- Almuerzo: ${summarizeSlot('almuerzo')}
+- Cena: ${summarizeSlot('cena')}
+- Total hoy: ${todayKcal} kcal | ${todayProt.toFixed(1)} g proteína
+
+PROMEDIO NUTRICIONAL HISTÓRICO:
+- Días registrados: ${nutriHist.daysCount} | Promedio: ${nutriHist.avgKcal} kcal/día, ${nutriHist.avgProt} g prot/día
+
+HISTORIAL DE PESO CORPORAL:
+${weightTimeline}
+
+RÉCORDS PERSONALES (PRs):
+${prsText}
+
+ÚLTIMOS ENTRENAMIENTOS:
+${recentWorkouts}
+==============================================================`;
+      }
+
+      // Respaldo inteligente local cuando no hay API key o falla la red
+      function generateSmartOfflineCoachReply(userText) {
+        const lower = userText.toLowerCase();
+        const p = state.profile;
+        const w = getCurrentWeightKg();
+        const todayItems = Array.isArray(state.mealsByDate[getTodayISO()]) ? state.mealsByDate[getTodayISO()] : [];
+        const todayKcal = todayItems.reduce((a, b) => a + Number(b.kcal || 0), 0);
+        const todayProt = todayItems.reduce((a, b) => a + Number(b.prot || 0), 0);
+
+        // Detección automática de datos mencionados en el chat para guardar en memoria
+        let memoryTag = '';
+        const ageMatch = lower.match(/(\d{2})\s*a[ñn]os/);
+        const weightMatch = lower.match(/(\d{2,3}(?:[.,]\d)?)\s*kg/);
+        const heightMatch = lower.match(/(?:mido|estatura)\s*(\d(?:[.,]\d{2})|\d{3})/);
+        if (ageMatch || weightMatch || heightMatch) {
+          const parts = [];
+          if (ageMatch) parts.push(`Edad: ${ageMatch[1]} años`);
+          if (weightMatch) parts.push(`Peso reportado: ${weightMatch[1].replace(',', '.')} kg`);
+          if (heightMatch) parts.push(`Estatura: ${heightMatch[1].replace(',', '.')}`);
+          memoryTag = `\n[MEMORIA: ${parts.join(' · ')}]`;
+        } else if (lower.includes('alerg') || lower.includes('intoleran') || lower.includes('lesi') || lower.includes('no como')) {
+          memoryTag = `\n[MEMORIA: ${userText.trim()}]`;
+        }
+
+        if (lower.includes('comida') || lower.includes('desayuno') || lower.includes('almuerzo') || lower.includes('cena') || lower.includes('comer')) {
+          const goalK = Number(p.targetKcal) || 0;
+          const goalP = Number(p.targetProtein) || 0;
+          let reply = `**Resumen nutricional de hoy (${getTodayISO()}):**\n• Llevas **${todayKcal} kcal** y **${todayProt.toFixed(1)} g de proteína** registradas entre Desayuno, Almuerzo y Cena.\n`;
+          if (goalK > 0 && goalP > 0) {
+            const remK = goalK - todayKcal;
+            const remP = Math.max(0, Math.round((goalP - todayProt) * 10) / 10);
+            reply += remK > 0
+              ? `• Te faltan **${remK} kcal** y **${remP} g de proteína** para alcanzar tu meta diaria (${goalK} kcal / ${goalP}g).\n• **Sugerencia rápida:** Incluye una porción de pechuga de pollo, huevos, atún o yogur griego acompañada de arroz, avena o papa.`
+              : `• ¡Ya alcanzaste tu meta calórica diaria! Prioriza mantener tu hidratación y descanso.`;
+          } else {
+            reply += `• Aún no tienes metas calóricas configuradas. Ve a **Progreso** y presiona **Calcular metas sugeridas** o visita la pestaña **Dietas**.`;
+          }
+          return reply + memoryTag;
+        }
+
+        if (lower.includes('calcula') || lower.includes('kcal') || lower.includes('meta') || lower.includes('prote')) {
+          if (w && p.age && p.height) {
+            const sexOffset = p.sex === 'Femenino' ? -161 : 5;
+            const bmr = (10 * w) + (6.25 * Number(p.height)) - (5 * Number(p.age)) + sexOffset;
+            const act = Number(p.activity) || 1.55;
+            const tdee = Math.round(bmr * act);
+            const recKcal = p.goal === 'Definición' ? Math.max(1350, tdee - 350) : (p.goal === 'Volumen' ? tdee + 300 : tdee);
+            const recProt = Math.round(w * (p.goal === 'Definición' ? 2.0 : 1.8));
+            return `Con tus datos actuales (**${p.age} años, ${w} kg, ${p.height} cm**, objetivo: **${p.goal || 'Mantenimiento'}**):\n• **Calorías recomendadas:** ~**${recKcal} kcal/día**\n• **Proteína diaria:** ~**${recProt} g/día** (1.8–2.0 g/kg)\n• Puedes guardar estos valores directamente en la pestaña **Progreso** y generar un menú exacto en **Dietas**.` + memoryTag;
+          }
+          return `Para calcular tus calorías y proteínas exactas necesito tu **edad, peso actual, estatura y objetivo**. Regístralos en la pestaña **Progreso** o escríbelos aquí (ejemplo: *"Tengo 17 años, peso 51.2 kg, mido 167 cm y quiero volumen"*).` + memoryTag;
+        }
+
+        if (lower.includes('rutina') || lower.includes('entren') || lower.includes('pr') || lower.includes('ejerc')) {
+          const prs = getHistoricalPRs();
+          if (prs.length === 0) {
+            return `Aún no tienes ejercicios anotados en tu historial. Ve a la pestaña **Rutina** y carga una plantilla base (**Full Body A**, **Full Body B** o **Torso/Pierna**) con 1 toque para empezar a registrar tus cargas y récords.` + memoryTag;
+          }
+          const topList = prs.slice(0, 4).map((pr) => `• **${pr.name}:** ${pr.weight} kg (${pr.sets}×${pr.reps})`).join('\n');
+          return `**Tus mejores récords personales registrados:**\n${topList}\n\n**Recomendación de progresión:** Cuando logres completar todas las series en el rango superior de repeticiones con buena técnica, sube entre **1 kg y 2.5 kg** en la siguiente sesión.` + memoryTag;
+        }
+
+        return `He registrado tu mensaje en nuestro contexto activo.${memoryTag ? '\nHe guardado tus datos clave en la **Memoria Permanente**.' : ''}\n\n**Estado actual de tu cuenta:**\n• **Perfil:** ${p.age ? p.age + ' años' : 'Edad pendiente'} · ${w ? w + ' kg' : 'Peso pendiente'} · ${p.goal || 'Objetivo pendiente'}\n• **Hoy:** ${todayKcal} kcal y ${todayProt.toFixed(1)} g de proteína\n• **Historial:** ${state.workouts.length} ejercicios y ${state.weightLogs.length} pesajes guardados\n\n¿Quieres que revisemos tus comidas de hoy, calculemos tus macros o armemos un plan en **Dietas**?` + memoryTag;
+      }
+
+      async function requestGeminiCoach(userText) {
+        const apiKey = "";
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+        const contents = state.chatHistory.slice(-10).map((m) => ({
+          role: m.role === 'user' ? 'user' : 'model',
+          parts: [{ text: m.text }]
+        }));
+        contents.push({ role: 'user', parts: [{ text: userText }] });
+
+        const payload = {
+          contents,
+          systemInstruction: { parts: [{ text: buildCoachInstruction() }] },
+          generationConfig: { temperature: 0.65, maxOutputTokens: 900 }
+        };
+
+        const backoffs = [1000, 2000, 4000];
+        for (let attempt = 0; attempt <= backoffs.length; attempt++) {
+          try {
+            const response = await fetch(endpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            if (!response.ok) throw new Error(`HTTP_${response.status}`);
+            const data = await response.json();
+            const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!replyText) throw new Error('EMPTY_REPLY');
+            return replyText;
+          } catch (err) {
+            if (attempt === backoffs.length) {
+              return generateSmartOfflineCoachReply(userText);
+            }
+            await new Promise((r) => setTimeout(r, backoffs[attempt]));
+          }
+        }
+      }
+
+      function extractAndSaveMemory(rawReply) {
+        const pattern = /\[MEMORIA:\s*(.*?)\]/gi;
+        let match;
+        let savedAny = false;
+        while ((match = pattern.exec(rawReply)) !== null) {
+          const fact = match[1].trim();
+          if (fact && !state.memoryNotes.some((n) => n.text.toLowerCase() === fact.toLowerCase())) {
+            state.memoryNotes.unshift({
+              id: Date.now() + Math.random(),
+              date: getTodayISO(),
+              text: fact
+            });
+            savedAny = true;
+          }
+        }
+        if (savedAny) {
+          showToast('🧠 Guardado en Memoria Permanente');
+        }
+        return rawReply.replace(pattern, '').trim();
+      }
+
+      async function handleSendChatMessage(text) {
+        const cleanInput = (text || '').trim();
+        if (!cleanInput || isAiBusy) return;
+
+        state.chatHistory.push({ role: 'user', text: cleanInput });
+        persistState();
+        scrollChatBottom();
+
+        isAiBusy = true;
+        const sendBtn = document.getElementById('chat-send-button');
+        if (sendBtn) sendBtn.disabled = true;
+        showTypingBubble();
+
+        try {
+          const rawResponse = await requestGeminiCoach(cleanInput);
+          const cleanedResponse = extractAndSaveMemory(rawResponse);
+          hideTypingBubble();
+          state.chatHistory.push({ role: 'model', text: cleanedResponse });
+          persistState();
+          scrollChatBottom();
+        } catch (err) {
+          hideTypingBubble();
+          const fallback = extractAndSaveMemory(generateSmartOfflineCoachReply(cleanInput));
+          state.chatHistory.push({ role: 'model', text: fallback });
+          persistState();
+          scrollChatBottom();
+        } finally {
+          isAiBusy = false;
+          if (sendBtn) sendBtn.disabled = false;
+        }
+      }
+
+      function renderMarkdownSafe(text) {
+        let html = String(text || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+        html = html.replace(/\*\*(.*?)\*\*/g, '<strong class="text-white font-semibold">$1</strong>');
+        html = html.replace(/^[•\*\-]\s+(.*)$/gm, '<div class="flex gap-1.5 items-start my-0.5"><span class="text-[#10b981] font-bold">•</span><span>$1</span></div>');
+        html = html.replace(/\n/g, '<br>');
+        return html;
+      }
+
+      function renderChatPanel() {
+        const box = document.getElementById('chat-messages-box');
+        if (!box) return;
+        box.innerHTML = '';
+
+        state.chatHistory.forEach((msg) => {
+          const isUser = msg.role === 'user';
+          const row = document.createElement('div');
+          row.className = `flex ${isUser ? 'justify-end' : 'justify-start'}`;
+
+          const bubble = document.createElement('div');
+          if (isUser) {
+            bubble.className = 'max-w-[85%] rounded-2xl rounded-br-sm px-3.5 py-2.5 bg-[#8b5cf6] text-white text-sm shadow-md leading-relaxed';
+            bubble.textContent = msg.text;
+          } else {
+            bubble.className = 'max-w-[90%] rounded-2xl rounded-bl-sm px-3.5 py-3 fit-card text-zinc-200 text-sm leading-relaxed';
+            bubble.innerHTML = `
+              <div class="text-[10px] font-bold uppercase tracking-wider text-violet-400 mb-1">Asistente Fit IA</div>
+              <div>${renderMarkdownSafe(msg.text)}</div>
+            `;
+          }
+          row.appendChild(bubble);
+          box.appendChild(row);
+        });
+      }
+
+      function showTypingBubble() {
+        const box = document.getElementById('chat-messages-box');
+        if (!box) return;
+        hideTypingBubble();
+        const el = document.createElement('div');
+        el.id = 'ai-typing-bubble';
+        el.className = 'flex justify-start';
+        el.innerHTML = `
+          <div class="rounded-2xl rounded-bl-sm px-4 py-3 fit-card flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-violet-400 typing-dot"></span>
+            <span class="w-2 h-2 rounded-full bg-violet-400 typing-dot"></span>
+            <span class="w-2 h-2 rounded-full bg-violet-400 typing-dot"></span>
+          </div>
+        `;
+        box.appendChild(el);
+        scrollChatBottom();
+      }
+
+      function hideTypingBubble() {
+        const el = document.getElementById('ai-typing-bubble');
+        if (el) el.remove();
+      }
+
+      function scrollChatBottom() {
+        const box = document.getElementById('chat-messages-box');
+        if (!box) return;
+        setTimeout(() => {
+          box.scrollTop = box.scrollHeight;
+        }, 30);
+      }
+
+      // =========================================================================
+      // 7. PESTAÑA 2: COMIDAS (DESAYUNO, ALMUERZO, CENA + MODAL)
+      // =========================================================================
+      function openFoodModal(slotName) {
+        currentModalSlot = slotName || 'desayuno';
+        const titles = {
+          desayuno: 'Agregar a Desayuno',
+          almuerzo: 'Agregar a Almuerzo',
+          cena: 'Agregar a Cena'
+        };
+        document.getElementById('food-modal-heading').textContent = titles[currentModalSlot] || 'Agregar alimento';
+        document.getElementById('food-modal-date-label').textContent = `Fecha: ${state.selectedMealDate}`;
+        document.getElementById('custom-food-name').value = '';
+        document.getElementById('custom-food-grams').value = '';
+        document.getElementById('custom-food-kcal').value = '';
+        document.getElementById('custom-food-prot').value = '';
+        document.getElementById('food-modal-backdrop').classList.remove('hidden');
+      }
+
+      function closeFoodModal() {
+        document.getElementById('food-modal-backdrop').classList.add('hidden');
+      }
+
+      function addFoodToSlot(slot, name, grams, kcal, prot) {
+        const dateKey = state.selectedMealDate || getTodayISO();
+        if (!Array.isArray(state.mealsByDate[dateKey])) {
+          state.mealsByDate[dateKey] = [];
+        }
+        const labelName = grams ? `${name} (${grams}g)` : name;
+        state.mealsByDate[dateKey].push({
+          id: Date.now() + Math.random(),
+          slot,
+          name: String(labelName).trim(),
+          kcal: Math.round(Number(kcal) || 0),
+          prot: Math.round((Number(prot) || 0) * 10) / 10
+        });
+        const slotLabels = { desayuno: 'Desayuno', almuerzo: 'Almuerzo', cena: 'Cena' };
+        persistState();
+        showToast(`+${name} añadido a ${slotLabels[slot]}`);
+      }
+
+      function populateQuickFoodsGrid() {
+        const container = document.getElementById('quick-foods-container');
+        if (!container) return;
+        container.innerHTML = '';
+        COMMON_FOODS_LIST.forEach((food) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-left transition';
+          btn.innerHTML = `
+            <div class="text-xs font-medium text-zinc-100 truncate">${food.name}</div>
+            <div class="flex justify-between text-[10px] mt-1">
+              <span class="text-violet-400 font-semibold">${food.kcal} kcal</span>
+              <span class="text-[#10b981] font-semibold">+${food.prot}g prot</span>
+            </div>
+          `;
+          btn.addEventListener('click', () => {
+            addFoodToSlot(currentModalSlot, food.name, food.grams, food.kcal, food.prot);
+            closeFoodModal();
+          });
+          container.appendChild(btn);
+        });
+      }
+
+      function renderComidasPanel() {
+        const p = state.profile;
+        const dateKey = state.selectedMealDate || getTodayISO();
+        const dateInput = document.getElementById('input-meal-date');
+        if (dateInput) dateInput.value = dateKey;
+
+        const items = Array.isArray(state.mealsByDate[dateKey]) ? state.mealsByDate[dateKey] : [];
+        const totalKcal = items.reduce((sum, x) => sum + Number(x.kcal || 0), 0);
+        const totalProt = items.reduce((sum, x) => sum + Number(x.prot || 0), 0);
+
+        document.getElementById('bar-kcal-current').textContent = totalKcal;
+        if (Number(p.targetKcal) > 0) {
+          document.getElementById('bar-kcal-goal').textContent = p.targetKcal;
+          const pct = Math.min(100, Math.round((totalKcal / Number(p.targetKcal)) * 100));
+          document.getElementById('bar-kcal-fill').style.width = `${pct}%`;
+          const rem = Number(p.targetKcal) - totalKcal;
+          document.getElementById('bar-kcal-hint').textContent = rem > 0
+            ? `Faltan ${rem} kcal para alcanzar tu meta diaria.`
+            : `Meta calórica cubierta (+${Math.abs(rem)} kcal).`;
+        } else {
+          document.getElementById('bar-kcal-goal').textContent = '--';
+          document.getElementById('bar-kcal-fill').style.width = totalKcal > 0 ? '25%' : '0%';
+          document.getElementById('bar-kcal-hint').textContent = 'Sin meta calórica definida aún (configúrala en Progreso).';
+        }
+
+        const roundedProt = Math.round(totalProt * 10) / 10;
+        document.getElementById('bar-prot-current').textContent = roundedProt;
+        if (Number(p.targetProtein) > 0) {
+          document.getElementById('bar-prot-goal').textContent = p.targetProtein;
+          const pctP = Math.min(100, Math.round((totalProt / Number(p.targetProtein)) * 100));
+          document.getElementById('bar-prot-fill').style.width = `${pctP}%`;
+          const remP = Math.round((Number(p.targetProtein) - totalProt) * 10) / 10;
+          document.getElementById('bar-prot-hint').textContent = remP > 0
+            ? `Faltan ${remP} g de proteína.`
+            : `Meta de proteína cumplida (+${Math.abs(remP)} g).`;
+        } else {
+          document.getElementById('bar-prot-goal').textContent = '--';
+          document.getElementById('bar-prot-fill').style.width = totalProt > 0 ? '25%' : '0%';
+          document.getElementById('bar-prot-hint').textContent = `${roundedProt} g acumulados en esta fecha.`;
+        }
+
+        ['desayuno', 'almuerzo', 'cena'].forEach((slot) => {
+          const slotItems = items.filter((x) => x.slot === slot);
+          const subK = slotItems.reduce((a, b) => a + Number(b.kcal || 0), 0);
+          const subP = Math.round(slotItems.reduce((a, b) => a + Number(b.prot || 0), 0) * 10) / 10;
+
+          document.getElementById(`subtotal-${slot}`).textContent = `${subK} kcal · ${subP} g proteína`;
+
+          const listBox = document.getElementById(`items-${slot}`);
+          listBox.innerHTML = '';
+
+          if (slotItems.length === 0) {
+            listBox.innerHTML = `<div class="text-[11px] text-zinc-500 py-2 px-3 rounded-xl bg-zinc-900/70 border border-dashed border-zinc-800">Sin alimentos registrados en ${slot}</div>`;
+          } else {
+            slotItems.forEach((food) => {
+              const row = document.createElement('div');
+              row.className = 'bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 flex items-center justify-between gap-2';
+              row.innerHTML = `
+                <div class="min-w-0">
+                  <div class="text-xs font-medium text-zinc-100 truncate">${food.name}</div>
+                  <div class="text-[10px] text-zinc-400">
+                    <span class="text-violet-400 font-semibold">${food.kcal} kcal</span> · 
+                    <span class="text-[#10b981] font-semibold">${food.prot}g prot</span>
+                  </div>
+                </div>
+              `;
+              const delBtn = document.createElement('button');
+              delBtn.type = 'button';
+              delBtn.className = 'text-zinc-500 hover:text-rose-400 px-1.5 py-1 text-xs font-bold shrink-0';
+              delBtn.textContent = '✕';
+              delBtn.addEventListener('click', () => {
+                state.mealsByDate[dateKey] = state.mealsByDate[dateKey].filter((m) => m.id !== food.id);
+                persistState();
+              });
+              row.appendChild(delBtn);
+              listBox.appendChild(row);
+            });
+          }
+        });
+      }
+
+      // =========================================================================
+      // 8. PESTAÑA 3: DIETAS (IA + 4 PLANTILLAS ADAPTABLES + CARGA 1 TOQUE)
+      // =========================================================================
+      function getDietTargetNumbers() {
+        const p = state.profile;
+        const w = getCurrentWeightKg();
+        const kcal = Number(p.targetKcal) > 0 ? Number(p.targetKcal) : 2200;
+        const prot = Number(p.targetProtein) > 0
+          ? Number(p.targetProtein)
+          : (w ? Math.round(w * 1.8) : 115);
+        const hasProfileGoals = Number(p.targetKcal) > 0 && Number(p.targetProtein) > 0;
+        return {
+          kcal,
+          prot,
+          goal: p.goal || 'Mantenimiento',
+          hasProfileGoals
+        };
+      }
+
+      function createAdaptivePresetDiet(presetKey) {
+        const t = getDietTargetNumbers();
+        const factor = t.kcal / 2200;
+        const scaleVal = (v) => Math.max(1, Math.round(v * factor));
+        const scaleGrams = (g) => Math.max(15, Math.round((g * factor) / 5) * 5);
+
+        const catalog = {
+          volumen: {
+            title: 'Plan Volumen Limpio (Superávit)',
+            note: `Porciones escaladas automáticamente a ~${t.kcal} kcal y ${t.prot} g de proteína para favorecer ganancia muscular limpia.`,
+            meals: {
+              desayuno: [
+                { name: `Avena cocida con leche (${scaleGrams(70)}g avena + 250ml leche)`, kcal: scaleVal(420), prot: scaleVal(16) },
+                { name: `${Math.max(2, Math.round(3 * factor))} Huevos revueltos + 1 banano`, kcal: scaleVal(330), prot: scaleVal(20) }
+              ],
+              almuerzo: [
+                { name: `Pechuga de pollo o carne magra (${scaleGrams(180)}g)`, kcal: scaleVal(320), prot: scaleVal(50) },
+                { name: `Arroz blanco o pasta cocida (${scaleGrams(250)}g) + aguacate (${scaleGrams(50)}g)`, kcal: scaleVal(450), prot: scaleVal(9) }
+              ],
+              cena: [
+                { name: `Filete de pollo o atún (${scaleGrams(170)}g)`, kcal: scaleVal(270), prot: scaleVal(44) },
+                { name: `Papa cocida o tortilla integral (${scaleGrams(200)}g) + vegetales`, kcal: scaleVal(310), prot: scaleVal(7) }
+              ]
+            }
+          },
+          definicion: {
+            title: 'Plan Definición Saciente',
+            note: `Alta densidad proteica (~${t.prot} g) y volumen visual de alimentos para conservar masa muscular en ~${t.kcal} kcal.`,
+            meals: {
+              desayuno: [
+                { name: `Tortilla de ${Math.max(2, Math.round(2 * factor))} huevos enteros + ${scaleGrams(120)}g claras`, kcal: scaleVal(250), prot: scaleVal(29) },
+                { name: `2 rebanadas pan integral + fruta fresca`, kcal: scaleVal(230), prot: scaleVal(8) }
+              ],
+              almuerzo: [
+                { name: `Pechuga de pollo a la plancha (${scaleGrams(200)}g)`, kcal: scaleVal(330), prot: scaleVal(60) },
+                { name: `Arroz cocido (${scaleGrams(150)}g) + ensalada abundante con limón`, kcal: scaleVal(260), prot: scaleVal(7) }
+              ],
+              cena: [
+                { name: `Pescado blanco o atún en agua (${scaleGrams(180)}g)`, kcal: scaleVal(230), prot: scaleVal(42) },
+                { name: `Papa cocida (${scaleGrams(140)}g) + yogur griego natural (${scaleGrams(120)}g)`, kcal: scaleVal(240), prot: scaleVal(16) }
+              ]
+            }
+          },
+          mantenimiento: {
+            title: 'Plan Mantenimiento Equilibrado',
+            note: `Distribución balanceada en 3 comidas principales para sostener rendimiento y composición corporal (~${t.kcal} kcal / ${t.prot}g prot).`,
+            meals: {
+              desayuno: [
+                { name: `${Math.max(2, Math.round(3 * factor))} Huevos al gusto + ${scaleGrams(55)}g avena`, kcal: scaleVal(450), prot: scaleVal(27) },
+                { name: `1 fruta entera de temporada`, kcal: scaleVal(95), prot: scaleVal(1) }
+              ],
+              almuerzo: [
+                { name: `Carne magra o pollo (${scaleGrams(170)}g)`, kcal: scaleVal(310), prot: scaleVal(46) },
+                { name: `Arroz (${scaleGrams(200)}g) + frijoles o lentejas (${scaleGrams(100)}g)`, kcal: scaleVal(410), prot: scaleVal(14) }
+              ],
+              cena: [
+                { name: `Atún o pollo desmechado (${scaleGrams(160)}g)`, kcal: scaleVal(250), prot: scaleVal(40) },
+                { name: `Arepa / pan integral (${scaleGrams(120)}g) + vegetales salteados`, kcal: scaleVal(270), prot: scaleVal(7) }
+              ]
+            }
+          },
+          rapida: {
+            title: 'Plan Alta Proteína Rápida (10 min)',
+            note: `Opciones prácticas sin cocción compleja ajustadas a ~${t.kcal} kcal y ${t.prot} g de proteína.`,
+            meals: {
+              desayuno: [
+                { name: `Yogur griego (${scaleGrams(200)}g) + ${scaleGrams(55)}g avena instantánea + banano`, kcal: scaleVal(480), prot: scaleVal(26) },
+                { name: `Nueces o maní (${scaleGrams(25)}g)`, kcal: scaleVal(150), prot: scaleVal(5) }
+              ],
+              almuerzo: [
+                { name: `Sándwich o wrap integral con pechuga de pollo/pavo (${scaleGrams(180)}g) y aguacate`, kcal: scaleVal(540), prot: scaleVal(49) },
+                { name: `Ensalada fresca lista + 1 fruta`, kcal: scaleVal(130), prot: scaleVal(2) }
+              ],
+              cena: [
+                { name: `Ensalada con 2 latas de atún + maíz dulce (${scaleGrams(80)}g)`, kcal: scaleVal(360), prot: scaleVal(52) },
+                { name: `Tostadas integrales o galletas de arroz (${scaleGrams(65)}g)`, kcal: scaleVal(230), prot: scaleVal(5) }
+              ]
+            }
+          }
+        };
+
+        const picked = catalog[presetKey] || catalog.mantenimiento;
+        return {
+          id: Date.now(),
+          title: picked.title,
+          note: picked.note,
+          meals: picked.meals
+        };
+      }
+
+      function getDietTotals(dietObj) {
+        if (!dietObj || !dietObj.meals) return { kcal: 0, prot: 0 };
+        let kcal = 0;
+        let prot = 0;
+        ['desayuno', 'almuerzo', 'cena'].forEach((slot) => {
+          const list = Array.isArray(dietObj.meals[slot]) ? dietObj.meals[slot] : [];
+          list.forEach((it) => {
+            kcal += Number(it.kcal || 0);
+            prot += Number(it.prot || 0);
+          });
+        });
+        return { kcal: Math.round(kcal), prot: Math.round(prot * 10) / 10 };
+      }
+
+      async function generateDietPlanWithAI() {
+        const btn = document.getElementById('btn-generate-diet-ai');
+        const pref = (document.getElementById('input-diet-preference')?.value || '').trim();
+        const t = getDietTargetNumbers();
+        const p = state.profile;
+        const w = getCurrentWeightKg();
+
+        const memList = state.memoryNotes.length > 0
+          ? state.memoryNotes.map((n) => `- ${n.text}`).join('\n')
+          : 'Sin restricciones adicionales guardadas.';
+
+        const prompt = `Genera un menú diario completo en español dividido exactamente en "desayuno", "almuerzo" y "cena".
+Datos del usuario:
+- Edad: ${p.age || 'No especificada'}
+- Sexo: ${p.sex || 'No especificado'}
+- Estatura: ${p.height ? p.height + ' cm' : 'No especificada'}
+- Peso actual: ${w ? w + ' kg' : 'No especificado'}
+- Objetivo: ${t.goal}
+- Meta diaria exacta: ${t.kcal} kcal y ${t.prot} g de proteína.
+- Preferencia extra: ${pref || 'Ninguna'}
+- Memoria Permanente (alergias/gustos):
+${memList}
+
+Incluye porciones aproximadas en gramos o unidades en el nombre de cada alimento y procura que la suma total se acerque a ${t.kcal} kcal y ${t.prot} g de proteína.`;
+
+        const apiKey = "";
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+        const payload = {
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: 'OBJECT',
+              properties: {
+                title: { type: 'STRING' },
+                note: { type: 'STRING' },
+                meals: {
+                  type: 'OBJECT',
+                  properties: {
+                    desayuno: {
+                      type: 'ARRAY',
+                      items: {
+                        type: 'OBJECT',
+                        properties: {
+                          name: { type: 'STRING' },
+                          kcal: { type: 'NUMBER' },
+                          prot: { type: 'NUMBER' }
+                        },
+                        required: ['name', 'kcal', 'prot']
+                      }
+                    },
+                    almuerzo: {
+                      type: 'ARRAY',
+                      items: {
+                        type: 'OBJECT',
+                        properties: {
+                          name: { type: 'STRING' },
+                          kcal: { type: 'NUMBER' },
+                          prot: { type: 'NUMBER' }
+                        },
+                        required: ['name', 'kcal', 'prot']
+                      }
+                    },
+                    cena: {
+                      type: 'ARRAY',
+                      items: {
+                        type: 'OBJECT',
+                        properties: {
+                          name: { type: 'STRING' },
+                          kcal: { type: 'NUMBER' },
+                          prot: { type: 'NUMBER' }
+                        },
+                        required: ['name', 'kcal', 'prot']
+                      }
+                    }
+                  },
+                  required: ['desayuno', 'almuerzo', 'cena']
+                }
+              },
+              required: ['title', 'note', 'meals']
+            }
+          }
+        };
+
+        if (btn) {
+          btn.disabled = true;
+          btn.innerHTML = `<span class="animate-pulse">⏳ Generando dieta personalizada...</span>`;
+        }
+
+        try {
+          const backoffs = [1000, 2000, 4000];
+          let planData = null;
+
+          for (let i = 0; i <= backoffs.length; i++) {
+            try {
+              const res = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+              });
+              if (!res.ok) throw new Error(`HTTP_${res.status}`);
+              const json = await res.json();
+              const txt = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+              if (!txt) throw new Error('EMPTY_JSON');
+              planData = JSON.parse(txt);
+              break;
+            } catch (err) {
+              if (i === backoffs.length) throw err;
+              await new Promise((r) => setTimeout(r, backoffs[i]));
+            }
+          }
+
+          if (planData && planData.meals) {
+            state.activeDiet = {
+              id: Date.now(),
+              title: planData.title || `Plan ${t.goal} (${t.kcal} kcal)`,
+              note: planData.note || `Menú diseñado para cubrir ${t.kcal} kcal y ${t.prot} g de proteína.`,
+              meals: {
+                desayuno: Array.isArray(planData.meals.desayuno) ? planData.meals.desayuno : [],
+                almuerzo: Array.isArray(planData.meals.almuerzo) ? planData.meals.almuerzo : [],
+                cena: Array.isArray(planData.meals.cena) ? planData.meals.cena : []
+              }
+            };
+            persistState();
+            showToast('✨ Dieta generada según tus metas');
+          }
+        } catch (err) {
+          const fallbackKey = t.goal === 'Volumen' ? 'volumen' : (t.goal === 'Definición' ? 'definicion' : 'mantenimiento');
+          state.activeDiet = createAdaptivePresetDiet(fallbackKey);
+          persistState();
+          showToast('Dieta creada con plantilla local adaptada a tus metas');
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = `<span>✨ Generar Dieta con IA según mi Perfil</span>`;
+          }
+        }
+      }
+
+      function loadSingleSlotToComidas(slot, items) {
+        if (!Array.isArray(items) || items.length === 0) return;
+        const dateKey = state.selectedMealDate || getTodayISO();
+        if (!Array.isArray(state.mealsByDate[dateKey])) {
+          state.mealsByDate[dateKey] = [];
+        }
+        items.forEach((it, idx) => {
+          state.mealsByDate[dateKey].push({
+            id: Date.now() + idx + Math.random(),
+            slot,
+            name: String(it.name || 'Alimento').trim(),
+            kcal: Math.round(Number(it.kcal) || 0),
+            prot: Math.round((Number(it.prot) || 0) * 10) / 10
+          });
+        });
+        const labels = { desayuno: 'Desayuno', almuerzo: 'Almuerzo', cena: 'Cena' };
+        persistState();
+        showToast(`✅ ${labels[slot]} cargado en Comidas (${dateKey})`);
+      }
+
+      function loadEntireDietToComidas(dietObj) {
+        if (!dietObj || !dietObj.meals) return;
+        const dateKey = state.selectedMealDate || getTodayISO();
+        if (!Array.isArray(state.mealsByDate[dateKey])) {
+          state.mealsByDate[dateKey] = [];
+        }
+        ['desayuno', 'almuerzo', 'cena'].forEach((slot) => {
+          const list = Array.isArray(dietObj.meals[slot]) ? dietObj.meals[slot] : [];
+          list.forEach((it, idx) => {
+            state.mealsByDate[dateKey].push({
+              id: Date.now() + idx + Math.random(),
+              slot,
+              name: String(it.name || 'Alimento').trim(),
+              kcal: Math.round(Number(it.kcal) || 0),
+              prot: Math.round((Number(it.prot) || 0) * 10) / 10
+            });
+          });
+        });
+        persistState();
+        showToast(`📥 Día completo cargado en Comidas (${dateKey})`);
+        activateTab('comidas');
+      }
+
+      function renderDietasPanel() {
+        const p = state.profile;
+        const t = getDietTargetNumbers();
+
+        document.getElementById('diets-goal-pill').textContent = p.goal ? `Objetivo: ${p.goal}` : 'Sin objetivo';
+        document.getElementById('diets-kcal-val').textContent = `${t.kcal} kcal`;
+        document.getElementById('diets-prot-val').textContent = `${t.prot} g`;
+        document.getElementById('diets-mem-val').textContent = `${state.memoryNotes.length} notas`;
+
+        const noProfBox = document.getElementById('diets-no-profile-box');
+        if (noProfBox) {
+          if (t.hasProfileGoals) {
+            noProfBox.classList.add('hidden');
+          } else {
+            noProfBox.classList.remove('hidden');
+          }
+        }
+
+        const wrapper = document.getElementById('active-diet-wrapper');
+        const slotsBox = document.getElementById('diet-plan-slots-container');
+
+        if (!state.activeDiet || !state.activeDiet.meals) {
+          wrapper.classList.add('hidden');
+        } else {
+          wrapper.classList.remove('hidden');
+          const totals = getDietTotals(state.activeDiet);
+          document.getElementById('diet-plan-title').textContent = state.activeDiet.title || 'Menú Diario';
+          document.getElementById('diet-plan-totals').textContent = `Total diario: ${totals.kcal} kcal · ${totals.prot} g proteína`;
+          document.getElementById('diet-plan-note').textContent = state.activeDiet.note || '';
+
+          slotsBox.innerHTML = '';
+          const meta = [
+            { key: 'desayuno', title: 'Desayuno', icon: '🌅' },
+            { key: 'almuerzo', title: 'Almuerzo', icon: '☀️' },
+            { key: 'cena', title: 'Cena', icon: '🌙' }
+          ];
+
+          meta.forEach(({ key, title, icon }) => {
+            const items = Array.isArray(state.activeDiet.meals[key]) ? state.activeDiet.meals[key] : [];
+            const subK = items.reduce((a, b) => a + Number(b.kcal || 0), 0);
+            const subP = Math.round(items.reduce((a, b) => a + Number(b.prot || 0), 0) * 10) / 10;
+
+            const card = document.createElement('div');
+            card.className = 'fit-card rounded-2xl p-3.5 space-y-2.5';
+
+            const head = document.createElement('div');
+            head.className = 'flex items-center justify-between gap-2';
+            head.innerHTML = `
+              <div class="flex items-center gap-2">
+                <span class="text-base">${icon}</span>
+                <div>
+                  <div class="text-xs font-bold text-white">${title}</div>
+                  <div class="text-[10px] text-zinc-400">${Math.round(subK)} kcal · ${subP} g prot</div>
+                </div>
+              </div>
+            `;
+
+            const addBtn = document.createElement('button');
+            addBtn.type = 'button';
+            addBtn.className = 'px-2.5 py-1.5 rounded-xl bg-violet-500/20 hover:bg-violet-500/30 border border-violet-500/40 text-[11px] font-semibold text-violet-200 transition shrink-0';
+            addBtn.textContent = '+ Cargar en Comidas';
+            addBtn.addEventListener('click', () => {
+              loadSingleSlotToComidas(key, items);
+            });
+            head.appendChild(addBtn);
+            card.appendChild(head);
+
+            const listDiv = document.createElement('div');
+            listDiv.className = 'space-y-1.5';
+            if (items.length === 0) {
+              listDiv.innerHTML = `<div class="text-[11px] text-zinc-500">Sin alimentos en este bloque</div>`;
+            } else {
+              items.forEach((it) => {
+                const row = document.createElement('div');
+                row.className = 'bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 flex items-center justify-between gap-2';
+                row.innerHTML = `
+                  <span class="text-xs text-zinc-200 leading-snug">${it.name}</span>
+                  <span class="text-[10px] text-zinc-400 whitespace-nowrap shrink-0">
+                    <strong class="text-violet-400">${Math.round(it.kcal)}</strong> kcal · <strong class="text-[#10b981]">${it.prot}g</strong>
+                  </span>
+                `;
+                listDiv.appendChild(row);
+              });
+            }
+            card.appendChild(listDiv);
+            slotsBox.appendChild(card);
+          });
+        }
+
+        // Renderizar dietas favoritas guardadas
+        const favList = document.getElementById('fav-diets-list');
+        document.getElementById('fav-diets-counter').textContent = `${state.savedDiets.length} guardadas`;
+        favList.innerHTML = '';
+
+        if (state.savedDiets.length === 0) {
+          favList.innerHTML = `<div class="text-[11px] text-zinc-500 py-1">Aún no has guardado dietas favoritas. Genera un menú arriba y presiona "★ Guardar".</div>`;
+        } else {
+          state.savedDiets.forEach((fav) => {
+            const totals = getDietTotals(fav);
+            const row = document.createElement('div');
+            row.className = 'bg-zinc-900 border border-zinc-800 rounded-xl p-3 flex items-center justify-between gap-2';
+            row.innerHTML = `
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-white truncate">${fav.title}</div>
+                <div class="text-[10px] text-violet-400 font-medium">${totals.kcal} kcal · ${totals.prot} g prot</div>
+              </div>
+            `;
+            const btns = document.createElement('div');
+            btns.className = 'flex items-center gap-1.5 shrink-0';
+
+            const viewBtn = document.createElement('button');
+            viewBtn.type = 'button';
+            viewBtn.className = 'px-2.5 py-1.5 rounded-lg bg-violet-500/20 hover:bg-violet-500/30 border border-violet-500/40 text-[11px] font-semibold text-violet-200';
+            viewBtn.textContent = 'Ver';
+            viewBtn.addEventListener('click', () => {
+              state.activeDiet = JSON.parse(JSON.stringify(fav));
+              persistState();
+              showToast('Dieta favorita cargada');
+            });
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'px-2 py-1.5 rounded-lg text-zinc-500 hover:text-rose-400 text-xs font-bold';
+            delBtn.textContent = '✕';
+            delBtn.addEventListener('click', () => {
+              state.savedDiets = state.savedDiets.filter((x) => x.id !== fav.id);
+              persistState();
+            });
+
+            btns.appendChild(viewBtn);
+            btns.appendChild(delBtn);
+            row.appendChild(btns);
+            favList.appendChild(row);
+          });
+        }
+      }
+
+      // =========================================================================
+      // 9. PESTAÑA 4: RUTINA Y RÉCORDS PERSONALES (PRs)
+      // =========================================================================
+      function renderRutinaPanel() {
+        const dateKey = state.selectedWorkoutDate || getTodayISO();
+        const dateInput = document.getElementById('input-workout-date');
+        if (dateInput) dateInput.value = dateKey;
+
+        const dayItems = state.workouts.filter((w) => w.date === dateKey);
+        document.getElementById('workout-day-counter').textContent = `${dayItems.length} ejercicios`;
+
+        const dayList = document.getElementById('workout-day-list');
+        dayList.innerHTML = '';
+
+        if (dayItems.length === 0) {
+          dayList.innerHTML = `<div class="text-center py-6 text-xs text-zinc-500 fit-card rounded-2xl">Sin ejercicios anotados en esta fecha. Usa el formulario o carga una plantilla arriba.</div>`;
+        } else {
+          dayItems.forEach((wk) => {
+            const card = document.createElement('div');
+            card.className = 'fit-card rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2';
+            card.innerHTML = `
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-semibold text-white truncate">${wk.name}</span>
+                  ${wk.muscle ? `<span class="px-1.5 py-0.5 text-[9px] rounded bg-zinc-800 text-zinc-400 shrink-0">${wk.muscle}</span>` : ''}
+                </div>
+                <div class="text-[11px] text-zinc-400 mt-0.5">
+                  <span class="text-violet-400 font-semibold">${wk.sets} × ${wk.reps} reps</span> · 
+                  <span class="text-[#10b981] font-semibold">${wk.weight} kg</span>
+                </div>
+              </div>
+            `;
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'text-zinc-500 hover:text-rose-400 p-1.5 text-xs font-bold shrink-0';
+            delBtn.textContent = '✕';
+            delBtn.addEventListener('click', () => {
+              state.workouts = state.workouts.filter((item) => item.id !== wk.id);
+              persistState();
+            });
+            card.appendChild(delBtn);
+            dayList.appendChild(card);
+          });
+        }
+
+        // Renderizar PRs históricos
+        const prs = getHistoricalPRs();
+        const prsList = document.getElementById('workout-prs-list');
+        prsList.innerHTML = '';
+
+        if (prs.length === 0) {
+          prsList.innerHTML = `<div class="text-[11px] text-zinc-500">Anota tus ejercicios con peso para calcular tus Récords Personales automáticamente.</div>`;
+        } else {
+          prs.forEach((pr) => {
+            const row = document.createElement('div');
+            row.className = 'bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 flex items-center justify-between gap-2';
+            row.innerHTML = `
+              <div class="min-w-0">
+                <div class="text-xs font-semibold text-white truncate">${pr.name}</div>
+                <div class="text-[10px] text-zinc-400">${pr.sets}×${pr.reps} · ${pr.date}</div>
+              </div>
+              <div class="text-xs font-extrabold text-[#10b981] shrink-0">${pr.weight} kg</div>
+            `;
+            prsList.appendChild(row);
+          });
+        }
+      }
+
+      // =========================================================================
+      // 10. PESTAÑA 5: PROGRESO (GRÁFICA SVG ADAPTATIVA, PERFIL Y MEMORIA IA)
+      // =========================================================================
+      function renderWeightSVGChart() {
+        const container = document.getElementById('weight-svg-container');
+        if (!container) return;
+
+        const points = getSortedWeights();
+        if (points.length === 0) {
+          container.innerHTML = `<div class="text-xs text-zinc-500 text-center px-4">Anota tu primer peso arriba para visualizar la gráfica de evolución</div>`;
+          return;
+        }
+
+        const width = 340;
+        const height = 136;
+        const padLeft = 34;
+        const padRight = 24;
+        const padTop = 24;
+        const padBottom = 24;
+        const plotW = width - padLeft - padRight;
+        const plotH = height - padTop - padBottom;
+
+        const vals = points.map((p) => Number(p.weight));
+        const minW = Math.min(...vals) - 1;
+        const maxW = Math.max(...vals) + 1;
+        const span = Math.max(1, maxW - minW);
+
+        const coords = points.map((pt, idx) => {
+          const x = points.length === 1
+            ? width / 2
+            : padLeft + (idx / (points.length - 1)) * plotW;
+          const y = padTop + plotH - ((Number(pt.weight) - minW) / span) * plotH;
+          return { x, y, val: pt.weight, label: pt.date.slice(5) };
+        });
+
+        let polylineSvg = '';
+        let areaSvg = '';
+        if (coords.length > 1) {
+          const polyPts = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+          const areaPts = `${coords[0].x.toFixed(1)},${(padTop + plotH).toFixed(1)} ${polyPts} ${coords[coords.length - 1].x.toFixed(1)},${(padTop + plotH).toFixed(1)}`;
+          areaSvg = `<polygon points="${areaPts}" fill="url(#weightGrad)" />`;
+          polylineSvg = `<polyline fill="none" stroke="#8b5cf6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${polyPts}" />`;
+        }
+
+        const step = Math.max(1, Math.ceil(coords.length / 5));
+        const dotsSvg = coords.map((c, idx) => {
+          const showLabel = idx % step === 0 || idx === coords.length - 1;
+          return `
+            <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="#10b981" stroke="#09090b" stroke-width="1.5" />
+            ${showLabel ? `
+              <text x="${c.x.toFixed(1)}" y="${(c.y - 8).toFixed(1)}" fill="#f4f4f5" font-size="9.5" font-weight="700" text-anchor="middle">${c.val}kg</text>
+              <text x="${c.x.toFixed(1)}" y="${height - 5}" fill="#71717a" font-size="8.5" text-anchor="middle">${c.label}</text>
+            ` : ''}
+          `;
+        }).join('');
+
+        container.innerHTML = `
+          <svg viewBox="0 0 ${width} ${height}" class="w-full h-full overflow-visible">
+            <defs>
+              <linearGradient id="weightGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.32" />
+                <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.0" />
+              </linearGradient>
+            </defs>
+            <line x1="${padLeft}" y1="${padTop}" x2="${width - padRight}" y2="${padTop}" stroke="#27272a" stroke-dasharray="3 3" />
+            <line x1="${padLeft}" y1="${padTop + plotH / 2}" x2="${width - padRight}" y2="${padTop + plotH / 2}" stroke="#27272a" stroke-dasharray="3 3" />
+            <line x1="${padLeft}" y1="${padTop + plotH}" x2="${width - padRight}" y2="${padTop + plotH}" stroke="#27272a" />
+            ${areaSvg}
+            ${polylineSvg}
+            ${dotsSvg}
+          </svg>
+        `;
+      }
+
+      function renderProgresoPanel() {
+        const sorted = getSortedWeights();
+        const latest = sorted.length > 0 ? sorted[sorted.length - 1] : null;
+        const first = sorted.length > 0 ? sorted[0] : null;
+
+        document.getElementById('stat-current-weight').textContent = latest ? `${latest.weight} kg` : '-- kg';
+        document.getElementById('stat-weight-total').textContent = String(sorted.length);
+
+        if (sorted.length >= 2) {
+          const delta = (Number(latest.weight) - Number(first.weight)).toFixed(1);
+          document.getElementById('stat-weight-change').textContent = `${delta > 0 ? '+' : ''}${delta} kg total`;
+        } else if (sorted.length === 1) {
+          document.getElementById('stat-weight-change').textContent = '1er registro';
+        } else {
+          document.getElementById('stat-weight-change').textContent = 'Sin datos';
+        }
+
+        const hCm = Number(state.profile.height);
+        if (latest && hCm > 0) {
+          const hM = hCm / 100;
+          const bmi = (Number(latest.weight) / (hM * hM)).toFixed(1);
+          document.getElementById('stat-bmi-val').textContent = bmi;
+          document.getElementById('stat-bmi-label').textContent = bmi < 18.5 ? 'Bajo peso' : (bmi < 25 ? 'Normal' : 'Sobrepeso');
+        } else {
+          document.getElementById('stat-bmi-val').textContent = '--';
+          document.getElementById('stat-bmi-label').textContent = hCm > 0 ? 'Registra peso' : 'Falta estatura';
+        }
+
+        // Lista histórica de pesajes
+        const logsContainer = document.getElementById('weight-logs-list');
+        logsContainer.innerHTML = '';
+        if (sorted.length === 0) {
+          logsContainer.innerHTML = `<div class="text-[11px] text-zinc-500">Sin pesajes guardados aún.</div>`;
+        } else {
+          [...sorted].reverse().forEach((entry) => {
+            const row = document.createElement('div');
+            row.className = 'bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 flex items-center justify-between gap-2';
+            row.innerHTML = `
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-white">${entry.weight} kg <span class="text-[10px] font-normal text-zinc-400">· ${entry.date}</span></div>
+                ${entry.note ? `<div class="text-[10px] text-zinc-400 truncate">${entry.note}</div>` : ''}
+              </div>
+            `;
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'text-zinc-500 hover:text-rose-400 px-1.5 text-xs font-bold shrink-0';
+            delBtn.textContent = '✕';
+            delBtn.addEventListener('click', () => {
+              state.weightLogs = state.weightLogs.filter((w) => w.id !== entry.id);
+              persistState();
+            });
+            row.appendChild(delBtn);
+            logsContainer.appendChild(row);
+          });
+        }
+
+        // Rellenar formulario de perfil
+        const p = state.profile;
+        document.getElementById('prof-input-name').value = p.name || '';
+        document.getElementById('prof-input-sex').value = p.sex || '';
+        document.getElementById('prof-input-age').value = p.age !== '' ? p.age : '';
+        document.getElementById('prof-input-weight').value = latest ? latest.weight : '';
+        document.getElementById('prof-input-height').value = p.height !== '' ? p.height : '';
+        document.getElementById('prof-input-activity').value = p.activity || '';
+        document.getElementById('prof-input-goal').value = p.goal || '';
+        document.getElementById('prof-input-kcal').value = p.targetKcal !== '' ? p.targetKcal : '';
+        document.getElementById('prof-input-prot').value = p.targetProtein !== '' ? p.targetProtein : '';
+
+        // Lista editable de Memoria Permanente
+        const memContainer = document.getElementById('memory-list-container');
+        memContainer.innerHTML = '';
+        if (state.memoryNotes.length === 0) {
+          memContainer.innerHTML = `<div class="text-[11px] text-zinc-500 py-1">Memoria vacía. Añade datos aquí o cuéntaselos al Asistente IA en el chat.</div>`;
+        } else {
+          state.memoryNotes.forEach((note) => {
+            const row = document.createElement('div');
+            row.className = 'bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 flex items-center justify-between gap-2';
+            row.innerHTML = `
+              <div class="min-w-0">
+                <div class="text-xs text-zinc-200">${note.text}</div>
+                <div class="text-[10px] text-zinc-500">${note.date}</div>
+              </div>
+            `;
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'text-zinc-500 hover:text-rose-400 px-1.5 text-xs font-bold shrink-0';
+            delBtn.textContent = '✕';
+            delBtn.addEventListener('click', () => {
+              state.memoryNotes = state.memoryNotes.filter((n) => n.id !== note.id);
+              persistState();
+            });
+            row.appendChild(delBtn);
+            memContainer.appendChild(row);
+          });
+        }
+
+        renderWeightSVGChart();
+      }
+
+      // =========================================================================
+      // 11. RENDERIZADO GLOBAL Y CABECERA
+      // =========================================================================
+      function renderTopHeader() {
+        const p = state.profile;
+        const w = getCurrentWeightKg();
+        const tags = [];
+        if (p.name) tags.push(p.name);
+        if (w !== null) tags.push(`${w} kg`);
+        if (p.height) tags.push(`${(Number(p.height) / 100).toFixed(2)} m`);
+        if (p.age) tags.push(`${p.age} años`);
+
+        document.getElementById('header-user-status').textContent = tags.length > 0
+          ? tags.join(' · ')
+          : 'Sin perfil · Configura en Progreso';
+
+        const alertBanner = document.getElementById('empty-profile-alert');
+        if (alertBanner) {
+          if (p.age || p.height || p.goal || w !== null) {
+            alertBanner.classList.add('hidden');
+          } else {
+            alertBanner.classList.remove('hidden');
+          }
+        }
+
+        const todayItems = Array.isArray(state.mealsByDate[getTodayISO()]) ? state.mealsByDate[getTodayISO()] : [];
+        const todayK = todayItems.reduce((a, b) => a + Number(b.kcal || 0), 0);
+        const todayP = Math.round(todayItems.reduce((a, b) => a + Number(b.prot || 0), 0));
+
+        document.getElementById('header-kcal-badge').textContent = p.targetKcal ? `${todayK}/${p.targetKcal} kcal` : `${todayK} kcal`;
+        document.getElementById('header-prot-badge').textContent = p.targetProtein ? `${todayP}/${p.targetProtein}g prot` : `${todayP}g prot`;
+
+        const nutriStats = getNutritionHistorySummary();
+        const totalSignals = state.memoryNotes.length + state.workouts.length + state.weightLogs.length + nutriStats.daysCount;
+        document.getElementById('chat-mem-summary').innerHTML = totalSignals > 0
+          ? `<span class="text-violet-400 font-semibold">Memoria activa:</span> ${nutriStats.daysCount}d comidas · ${state.workouts.length} ejerc. · ${state.memoryNotes.length} notas`
+          : `<span class="text-violet-400 font-semibold">Memoria vacía:</span> Solo guarda lo que registres`;
+      }
+
+      function renderAllViews() {
+        renderTopHeader();
+        renderChatPanel();
+        renderComidasPanel();
+        renderDietasPanel();
+        renderRutinaPanel();
+        renderProgresoPanel();
+      }
+
+      // =========================================================================
+      // 12. VINCULACIÓN LIMPIA DE EVENTOS (VANILLA JS)
+      // =========================================================================
+      function bindAllEvents() {
+        // Delegación global para botones de navegación [data-tab]
+        document.addEventListener('click', (e) => {
+          const tabTrigger = e.target.closest('[data-tab]');
+          if (tabTrigger) {
+            const targetTab = tabTrigger.getAttribute('data-tab');
+            activateTab(targetTab);
+            return;
+          }
+
+          const quickChatBtn = e.target.closest('[data-quick-chat]');
+          if (quickChatBtn) {
+            const prompt = quickChatBtn.getAttribute('data-quick-chat');
+            activateTab('chat');
+            handleSendChatMessage(prompt);
+            return;
+          }
+
+          const slotTrigger = e.target.closest('[data-add-slot]');
+          if (slotTrigger) {
+            openFoodModal(slotTrigger.getAttribute('data-add-slot'));
+            return;
+          }
+
+          const dietTplTrigger = e.target.closest('[data-diet-tpl]');
+          if (dietTplTrigger) {
+            const tplKey = dietTplTrigger.getAttribute('data-diet-tpl');
+            state.activeDiet = createAdaptivePresetDiet(tplKey);
+            persistState();
+            showToast(`Menú "${state.activeDiet.title}" adaptado a tus metas`);
+            return;
+          }
+
+          const workoutTplTrigger = e.target.closest('[data-workout-tpl]');
+          if (workoutTplTrigger) {
+            const key = workoutTplTrigger.getAttribute('data-workout-tpl');
+            const preset = WORKOUT_PRESETS[key];
+            if (preset) {
+              const dateKey = state.selectedWorkoutDate || getTodayISO();
+              // Limpiar la rutina anterior de esta sesión para no acumular ejercicios
+              state.workouts = state.workouts.filter((w) => w.date !== dateKey);
+              [...preset].reverse().forEach((ex, idx) => {
+                state.workouts.unshift({
+                  id: Date.now() + idx + Math.random(),
+                  date: dateKey,
+                  name: ex.name,
+                  muscle: ex.muscle,
+                  sets: ex.sets,
+                  reps: ex.reps,
+                  weight: ex.weight
+                });
+              });
+              persistState();
+              showToast(`Rutina reemplazada en ${dateKey}`);
+            }
+          }
+        });
+
+        // Toast cerrar
+        document.getElementById('toast-close').addEventListener('click', () => {
+          document.getElementById('toast-banner').classList.add('hidden');
+        });
+
+        // Chat envío y limpieza
+        document.getElementById('chat-submit-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const input = document.getElementById('chat-text-input');
+          const text = input.value.trim();
+          if (!text) return;
+          input.value = '';
+          handleSendChatMessage(text);
+        });
+
+        document.getElementById('btn-reset-chat-view').addEventListener('click', () => {
+          state.chatHistory = [
+            {
+              role: 'model',
+              text: 'Chat limpiado. **Tu memoria permanente sigue intacta** con tus comidas, rutinas, pesajes y recuerdos. ¿En qué te ayudo?'
+            }
+          ];
+          persistState();
+          showToast('Vista de chat limpiada');
+        });
+
+        // Comidas: fecha y modal
+        document.getElementById('input-meal-date').addEventListener('change', (e) => {
+          if (e.target.value) {
+            state.selectedMealDate = e.target.value;
+            persistState();
+          }
+        });
+
+        document.getElementById('btn-date-prev').addEventListener('click', () => {
+          state.selectedMealDate = addDaysISO(state.selectedMealDate, -1);
+          persistState();
+        });
+
+        document.getElementById('btn-date-next').addEventListener('click', () => {
+          state.selectedMealDate = addDaysISO(state.selectedMealDate, 1);
+          persistState();
+        });
+
+        document.getElementById('btn-close-food-modal').addEventListener('click', closeFoodModal);
+        document.getElementById('food-modal-backdrop').addEventListener('click', (e) => {
+          if (e.target.id === 'food-modal-backdrop') closeFoodModal();
+        });
+
+        document.getElementById('form-custom-food').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('custom-food-name').value.trim();
+          const grams = document.getElementById('custom-food-grams').value.trim();
+          const kcal = Number(document.getElementById('custom-food-kcal').value);
+          const prot = Number(document.getElementById('custom-food-prot').value);
+          if (!name || isNaN(kcal) || isNaN(prot)) return;
+          addFoodToSlot(currentModalSlot, name, grams, kcal, prot);
+          closeFoodModal();
+        });
+
+        document.getElementById('btn-clear-day-meals').addEventListener('click', () => {
+          const dateKey = state.selectedMealDate || getTodayISO();
+          state.mealsByDate[dateKey] = [];
+          persistState();
+          showToast(`Comidas del ${dateKey} vaciadas`);
+        });
+
+        document.getElementById('btn-consult-meals-ai').addEventListener('click', () => {
+          const dateKey = state.selectedMealDate || getTodayISO();
+          const list = Array.isArray(state.mealsByDate[dateKey]) ? state.mealsByDate[dateKey] : [];
+          const k = list.reduce((a, b) => a + Number(b.kcal || 0), 0);
+          const pr = Math.round(list.reduce((a, b) => a + Number(b.prot || 0), 0) * 10) / 10;
+          activateTab('chat');
+          handleSendChatMessage(`Analiza mis comidas registradas del ${dateKey} (total ${k} kcal y ${pr}g de proteína) y dime qué me recomiendas.`);
+        });
+
+        // Dietas: generar IA, cargar día completo y guardar favorita
+        document.getElementById('btn-generate-diet-ai').addEventListener('click', () => {
+          generateDietPlanWithAI();
+        });
+
+        document.getElementById('btn-load-all-diet-meals').addEventListener('click', () => {
+          if (state.activeDiet) {
+            loadEntireDietToComidas(state.activeDiet);
+          }
+        });
+
+        document.getElementById('btn-save-diet-fav').addEventListener('click', () => {
+          if (!state.activeDiet) return;
+          const copy = JSON.parse(JSON.stringify(state.activeDiet));
+          copy.id = Date.now() + Math.random();
+          state.savedDiets.unshift(copy);
+          persistState();
+          showToast('★ Dieta guardada en favoritas');
+        });
+
+        // Rutina: fecha, agregar ejercicio y revisar con IA
+        document.getElementById('input-workout-date').addEventListener('change', (e) => {
+          if (e.target.value) {
+            state.selectedWorkoutDate = e.target.value;
+            persistState();
+          }
+        });
+
+        document.getElementById('form-add-workout').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const nameInput = document.getElementById('input-ex-name');
+          const muscleInput = document.getElementById('input-ex-muscle');
+          const setsInput = document.getElementById('input-ex-sets');
+          const repsInput = document.getElementById('input-ex-reps');
+          const weightInput = document.getElementById('input-ex-weight');
+
+          const name = nameInput.value.trim();
+          const muscle = muscleInput.value;
+          const sets = Number(setsInput.value) || 1;
+          const reps = Number(repsInput.value) || 1;
+          const weight = Number(weightInput.value) || 0;
+          if (!name) return;
+
+          const dateKey = state.selectedWorkoutDate || getTodayISO();
+          state.workouts.unshift({
+            id: Date.now() + Math.random(),
+            date: dateKey,
+            name,
+            muscle,
+            sets,
+            reps,
+            weight
+          });
+
+          nameInput.value = '';
+          persistState();
+          showToast(`Guardado: ${name} (${sets}×${reps} · ${weight}kg)`);
+        });
+
+        document.getElementById('btn-consult-workout-ai').addEventListener('click', () => {
+          activateTab('chat');
+          handleSendChatMessage('Revisa mis rutinas y récords personales registrados y dame recomendaciones para seguir progresando.');
+        });
+
+        // Progreso: pesajes, perfil, metas sugeridas, memoria permanente y reinicio total
+        document.getElementById('input-weight-date').value = getTodayISO();
+        document.getElementById('form-add-weight').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const dateVal = document.getElementById('input-weight-date').value || getTodayISO();
+          const kgVal = parseFloat(document.getElementById('input-weight-kg').value);
+          const noteVal = document.getElementById('input-weight-note').value.trim();
+          if (isNaN(kgVal) || kgVal < 25 || kgVal > 250) return;
+
+          state.weightLogs.push({
+            id: Date.now() + Math.random(),
+            date: dateVal,
+            weight: kgVal,
+            note: noteVal
+          });
+
+          document.getElementById('input-weight-kg').value = '';
+          document.getElementById('input-weight-note').value = '';
+          persistState();
+          showToast(`Peso registrado: ${kgVal} kg`);
+        });
+
+        document.getElementById('btn-calc-suggested-goals').addEventListener('click', () => {
+          const formWeight = parseFloat(document.getElementById('prof-input-weight').value);
+          const w = !isNaN(formWeight) && formWeight > 0 ? formWeight : getCurrentWeightKg();
+          const h = parseFloat(document.getElementById('prof-input-height').value);
+          const age = parseFloat(document.getElementById('prof-input-age').value);
+          const sex = document.getElementById('prof-input-sex').value;
+          const act = parseFloat(document.getElementById('prof-input-activity').value) || 1.55;
+          const goal = document.getElementById('prof-input-goal').value;
+
+          if (!w || isNaN(h) || isNaN(age)) {
+            showToast('Completa peso, estatura y edad para calcular tus metas');
+            return;
+          }
+
+          const sexFactor = sex === 'Femenino' ? -161 : 5;
+          const bmr = (10 * w) + (6.25 * h) - (5 * age) + sexFactor;
+          const tdee = Math.round(bmr * act);
+
+          let recKcal = tdee;
+          let protPerKg = 1.8;
+          if (goal === 'Volumen') {
+            recKcal = tdee + 300;
+            protPerKg = 1.85;
+          } else if (goal === 'Definición') {
+            recKcal = Math.max(1300, tdee - 350);
+            protPerKg = 2.0;
+          }
+
+          const recProt = Math.round(w * protPerKg);
+          document.getElementById('prof-input-kcal').value = recKcal;
+          document.getElementById('prof-input-prot').value = recProt;
+          showToast(`Metas sugeridas: ${recKcal} kcal y ${recProt}g proteína`);
+        });
+
+        document.getElementById('form-user-profile').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const weightInputVal = parseFloat(document.getElementById('prof-input-weight').value);
+          const latestW = getCurrentWeightKg();
+
+          if (!isNaN(weightInputVal) && weightInputVal >= 25 && weightInputVal <= 250 && weightInputVal !== latestW) {
+            state.weightLogs.push({
+              id: Date.now() + Math.random(),
+              date: getTodayISO(),
+              weight: weightInputVal,
+              note: 'Actualizado en Perfil'
+            });
+          }
+
+          state.profile = {
+            name: document.getElementById('prof-input-name').value.trim(),
+            sex: document.getElementById('prof-input-sex').value,
+            age: document.getElementById('prof-input-age').value !== '' ? Number(document.getElementById('prof-input-age').value) : '',
+            height: document.getElementById('prof-input-height').value !== '' ? Number(document.getElementById('prof-input-height').value) : '',
+            activity: document.getElementById('prof-input-activity').value,
+            goal: document.getElementById('prof-input-goal').value,
+            targetKcal: document.getElementById('prof-input-kcal').value !== '' ? Number(document.getElementById('prof-input-kcal').value) : '',
+            targetProtein: document.getElementById('prof-input-prot').value !== '' ? Number(document.getElementById('prof-input-prot').value) : ''
+          };
+
+          persistState();
+          showToast('Perfil y metas guardados');
+        });
+
+        document.getElementById('form-add-memory').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const input = document.getElementById('input-memory-text');
+          const txt = input.value.trim();
+          if (!txt) return;
+          state.memoryNotes.unshift({
+            id: Date.now() + Math.random(),
+            date: getTodayISO(),
+            text: txt
+          });
+          input.value = '';
+          persistState();
+          showToast('Recuerdo guardado en Memoria Permanente');
+        });
+
+        document.getElementById('btn-wipe-open').addEventListener('click', () => {
+          document.getElementById('wipe-confirm-box').classList.remove('hidden');
+        });
+
+        document.getElementById('btn-wipe-cancel').addEventListener('click', () => {
+          document.getElementById('wipe-confirm-box').classList.add('hidden');
+        });
+
+        document.getElementById('btn-wipe-confirm').addEventListener('click', () => {
+          state = createCleanEmptyState();
+          document.getElementById('wipe-confirm-box').classList.add('hidden');
+          persistState();
+          activateTab('chat');
+          showToast('Todos los datos borrados · App vacía');
+        });
+      }
+
+      // =========================================================================
+      // 13. ARRANQUE DE LA APLICACIÓN
+      // =========================================================================
+      function bootApp() {
+        populateQuickFoodsGrid();
+        bindAllEvents();
+        renderAllViews();
+        activateTab('chat');
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bootApp);
+      } else {
+        bootApp();
+      }
+    })();
+  </script>
+</body>
+</html>
